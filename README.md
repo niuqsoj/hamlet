@@ -10,13 +10,20 @@ ledger push back.
 
 Everything is drawn and simulated procedurally in one `index.html` — **Vanilla
 JavaScript, Canvas 2D, CSS and Pointer Events**, with no build step, no
-dependencies, no external images or fonts, no network requests and no audio.
+dependencies, no external images or fonts, no network requests and no audio
+files (sound is synthesized with Web Audio).
 The game also has a live day/night cycle (about three minutes long), animated
 traffic, lit windows and street lamps at night, an inspector, an advisor, a
 monthly budget with an adjustable tax rate, milestone titles and a seeded map
 generator for starting a new city.
 
-[**Play online**](https://niuqsoj.github.io/hamlet/) · [Run locally](#run-it) · [Screenshots](#screenshots) · [Controls](#controls) · [How the city works](#how-the-city-works) · [Debug API](#debug-and-test-hook)
+A gentle, fully procedural soundtrack and sound effects are synthesized live
+with the Web Audio API (no audio files), and the whole interface is playable in
+**English or French** with localized dates and number formatting. Open
+**Options** to change language, music, effects and volume; those preferences
+are remembered on the device, while the town itself still resets on refresh.
+
+[**Play online**](https://niuqsoj.github.io/hamlet/) · [Run locally](#run-it) · [Screenshots](#screenshots) · [Controls](#controls) · [How the city works](#how-the-city-works) · [Sound, music and language](#sound-music-and-language) · [Debug API](#debug-and-test-hook)
 
 [![A summer afternoon in an expanded Hamlet: a Town of 472 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
 
@@ -35,6 +42,7 @@ generator for starting a new city.
 - [First five minutes](#first-five-minutes)
 - [Controls](#controls)
 - [How the city works](#how-the-city-works)
+- [Sound, music and language](#sound-music-and-language)
 - [Interface](#interface)
 - [Architecture](#architecture)
 - [Debug and test hook](#debug-and-test-hook)
@@ -60,18 +68,24 @@ documents, the MIT [`LICENSE`](LICENSE) and the screenshots in
 module imports, so opening `index.html` directly usually works too; serve it
 over HTTP when in doubt and for reproducible browser checks.
 
+On a first visit the interface picks French when the browser language starts
+with `fr`, otherwise English. Use **Options** to switch language or tune sound;
+only those preferences are saved locally. A refresh always starts a fresh
+starter town.
+
 ## At a glance
 
 | | |
 | --- | --- |
-| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~211 KiB, no dependencies) |
+| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~276 KiB, no dependencies) |
 | **Map** | 22 × 22 isometric tiles (64 × 32 px diamonds) with a procedural bay and woodland |
 | **Starting city** | "Hamlet", a Settlement on **March 1, Year 1**, with **$10,000**, **9%** tax, **110 citizens**, **60 / 64 jobs**, **70% happiness** |
 | **Calendar** | All months are 30 days; a simulation day lasts 1.05 s / 0.52 s / 0.30 s at 1× / 2× / 3× |
 | **Day/night** | Independent 175-second ambient cycle; simulation pause does not freeze the sky |
-| **Persistence** | None — refresh resets to the seeded starter town; **New** generates a fresh map |
-| **Audio** | None |
-| **Debug surface** | `window.Hamlet` (state, tools, simulation and camera helpers) |
+| **Audio** | Procedural Web Audio music + SFX, on after the first interaction; quick mute, `M`, and per-channel volume in **Options** |
+| **Languages** | **English** and **Français** (`fr-FR`); auto-detects French browsers, switches live in Options, localizes dates/numbers |
+| **Persistence** | Game state: none — refresh resets the seeded starter town; **New** generates a fresh map. Only language/audio preferences persist in `localStorage` |
+| **Debug surface** | `window.Hamlet` (state, tools, simulation, camera, audio and language helpers) |
 
 ## Screenshots
 
@@ -87,6 +101,10 @@ through the public `window.Hamlet` test hook; images are only WebP-compressed.
 [![The tile inspector for a level-3 commercial Glass tower beside the hover pill over a neighbouring Office block.](docs/screenshots/inspector.webp)](docs/screenshots/inspector.webp)
 
 *The tile inspector for a level-3 commercial Glass tower, with the hover pill over another building.*
+
+[![The Options panel in French, showing language, music and sound effect toggles with volume sliders over a blurred town.](docs/screenshots/french.webp)](docs/screenshots/french.webp)
+
+*The bilingual **Options** panel in French (`fr-FR`): language, music, sound effects, volume sliders and mute-all.*
 
 ## First five minutes
 
@@ -133,11 +151,13 @@ no grant) and plays a short confetti celebration.
 | **B / I** | Bulldoze / Inspect shortcuts |
 | **F** | Smoothly recenter and refit the map |
 | **H** or **?** | Open the in-game handbook |
+| **M** | Mute / unmute all sound (when no modal is open) |
 | **Esc** | Close a modal; else close the inspector; else return to Inspect |
 
-While a modal is open, simulation, traffic and shortcuts are paused. Clicking
-the dimmed backdrop, the close button or pressing `Esc` closes it. Selecting a
-build tool automatically closes the inspector.
+While a modal is open (Budget, Help, Options or New City), simulation, traffic
+and shortcuts are paused. Clicking the dimmed backdrop, the close button or
+pressing `Esc` closes it. Selecting a build tool automatically closes the
+inspector.
 
 ### Tools
 
@@ -168,7 +188,7 @@ above the ticker and compacts the top bar and demand card.
 | **One finger, build tool active** | Paint tiles with the active tool |
 | **One finger, Inspect active** | Tap a tile to open the inspector |
 | **Two-finger pinch / drag** | Zoom and pan the map together |
-| **On-screen buttons** | Tools, time controls, Budget, Help, New, and modal buttons |
+| **On-screen buttons** | Tools, time controls, Budget, mute, Help, Options, New, and modal buttons |
 
 There is no one-finger pan on touch (only pinch moves the camera); hover
 tooltips and toolbar labels are disabled on narrow screens, so tool costs live
@@ -326,7 +346,57 @@ Click any tile with **Inspect**. The top-right card shows:
   buses appear once population reaches 240. Cars never collide with each other.
 - Each building seed chooses palette and silhouette variants deterministically.
   Factories animate smoke puffs; trees and bushes sway; water sparkles and
-  pulses foam at the shoreline. There is no sound.
+  pulses foam at the shoreline. Sound and music are synthesized separately; see
+  below.
+
+## Sound, music and language
+
+### Procedural audio
+
+Everything you hear is generated in the browser with the Web Audio API — there
+are no audio files, samples or network requests. The engine is lazy: no
+`AudioContext` exists until the first click, tap or keypress, which respects
+browser autoplay rules. Music fades in after that gesture; hiding the tab
+suspends the context and returning resumes it.
+
+- **Cozy acoustic soundtrack.** A look-ahead sequencer plays a soft D-major
+  progression at 78 BPM: plucked arpeggios (triangle + sine plus a quiet pick
+  transient), a warm detuned pad, round bass plucks and occasional high bells.
+  Daytime is a little brighter and busier; at night the pad darkens, the plucks
+  thin out and bells come forward. Music keeps playing while the simulation is
+  paused or a modal is open, and stops cleanly when muted/disabled or hidden.
+- **Sound effects.** Subtle UI ticks and modal opens/closes, distinct short
+  cues for road, zone, park, bulldoze and invalid/no-funds actions, plus upgrade,
+  ledger-coin, tier-fanfare and new-city chimes. Build-paint sounds are throttled
+  so dragging a long street does not machine-gun. A compressor/limiter catches
+  peaks before the destination.
+- **Controls and defaults.** Music is on at 55%, sound effects on at 70%, master
+  unmuted. Both levels are 0–100 sliders in **Options**; music and effects can
+  be toggled separately, and **Mute all sound** mirrors the top-bar speaker
+  button (`M`). Language and audio preferences are stored under
+  `hamlet.prefs.v1` in `localStorage`; a refresh restores those preferences, not
+  the city.
+- **Graceful fallback.** If Web Audio is unavailable or blocked, the game runs
+  normally and simply stays silent.
+
+### English and French
+
+- **Full interface coverage.** Every label, tooltip, modal, advisor line,
+  ticker story, toast, inspector row, help step, aria-label and document title
+  is translated. `Français` also localizes months/seasons, dates, currency and
+  percent formatting: `10 000 $`, `+1 842 $ / mois`, `31 %`, `1 mars · An 1`.
+  English keeps `$10,000`, `31%`, `Mar 1 · Year 1`. The newspaper becomes
+  `Le Héraut d’Hamlet`; tiers are `Avant-poste → Bourgade → Village → Bourg →
+  Ville → Métropole`.
+- **Choosing a language.** On a first visit the browser language decides:
+  anything starting with `fr` starts in French, otherwise English. **Options**
+  has an `English / Français` selector; switching applies immediately to the
+  HUD, toolbar tooltips, open modal, inspector, hover pill, ticker history and
+  active toasts without resetting the town. The language choice is saved for
+  the next visit.
+- **One offline file.** Both dictionaries live inline; numbers use the
+  browser's built-in `Intl`/`toLocaleString` support. No network requests,
+  translation service or font dependency is involved.
 
 ## Interface
 
@@ -335,16 +405,16 @@ procedurally below, keeping labels crisp at any zoom.
 
 | Region | What it holds |
 | --- | --- |
-| **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / Help / New buttons |
+| **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / mute / Help / Options / New buttons |
 | **Left toolbar** | Inspect, Road, Residential, Commercial, Industrial, Park, separator, Bulldoze; hotkey badges; hover tooltips with costs |
 | **Demand card** (bottom-left) | Vertical R / C / I bars with hover titles; compact on mobile |
 | **City status card** (bottom-right) | Current tier, next milestone, progress bar, "N to go" chip, advisor avatar + hint |
 | **Inspector** (top-right) | Context card for the selected tile; hides zoom controls while open; dismissed with ×, Esc, or choosing a tool |
 | **Zoom controls** (right-centre) | +, −, recenter |
-| **Ticker** (bottom) | "Hamlet Herald" badge, rotating single-line/2-line news, desktop shortcut hints |
+| **Ticker** (bottom) | "Hamlet Herald" badge (localized), rotating single-line/2-line news, desktop shortcut hints |
 | **Toasts** (top-centre) | Up to three stacked notices (first ledger, tier-ups, not enough funds, new city); auto-dismiss after 5.2 s |
 | **Hover pill** | Follows the cursor over the map: tile summary in Inspect mode, or tool name + cost / reason / "Not enough funds" |
-| **Modals** | Budget, handbook (Help), and New City confirmation; blurred backdrop, focus on close button |
+| **Modals** | Budget, handbook (Help), Options and New City confirmation; blurred backdrop, focus on close button |
 
 The visual language is warm cream paper panels over a deep forest-green
 top/ticker (`#173f35` family), golden-amber primary buttons (`#f4c15d` /
@@ -362,14 +432,22 @@ changes apply immediately to the live simulation state, so the top-bar
 happiness, demand card and advisor update behind the modal before you close it.
 All numbers are rounded only for display.
 
+### Options modal
+
+Holds the `English / Français` language selector, separate Music and Sound
+effects toggles with 0–100 volume sliders, and a **Mute all sound** toggle that
+mirrors the top-bar speaker button. Changes apply live to the audio engine and
+are saved with the language in `localStorage`; closing with **Back to the city**
+or `Esc` resumes the simulation. See [Sound, music and language](#sound-music-and-language).
+
 ### Responsive breakpoints
 
 | Viewport | Changes |
 | --- | --- |
-| ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/New become icon-only |
+| ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/Options/New buttons become icon-only |
 | ≤ 1080 px | Stat labels hidden, smaller brand/logo, goals card narrower, fewer ticker hints |
 | ≤ 860 px | City status/advisor card hidden, compact date, ticker hints hidden |
-| ≤ 760 px | Mobile layout: wrapping two-row top bar, horizontal bottom toolbar, compact demand card, no zoom buttons, 2-line ticker, inspector as a bottom sheet, single-column modals, touch-friendly hit areas |
+| ≤ 760 px | Mobile layout: wrapping top bar (two rows around 500 px, three at 390 px), horizontal bottom toolbar, compact demand card, no zoom buttons, 2-line ticker, inspector as a bottom sheet, single-column modals, touch-friendly hit areas |
 | ≤ 740 px height | Advisor hidden on desktop, tighter toolbar/demand card |
 | ≤ 650 px height | Demand card shifts beside the toolbar, ticker hints hidden |
 
@@ -382,11 +460,13 @@ that preference.
 `index.html` is a single strict-mode IIFE inside one `<script>` tag at the end
 of the body. Its banner comments number the major sections:
 
-1. **Helpers** — clamping, money formatting, cached color shading, seeded PRNG
-   (`mulberry32`), coordinate hashes (`hash2` / `hash3`), largest-remainder
-   apportionment.
+1. **Helpers** — clamping, preferences (`hamlet.prefs.v1`), the inline `FR`
+   dictionary and `tr()`/plural helpers, locale-aware money/percent formatting,
+   cached color shading, seeded PRNG (`mulberry32`), coordinate hashes
+   (`hash2` / `hash3`), largest-remainder apportionment.
 2. **Game data** — tool definitions and inline SVG icons, zone caps/names,
-   milestone tiers, months, terrain colors, and building/car palettes.
+   milestone tiers, months, terrain colors, and building/car palettes, with
+   language-aware getters for displayed names.
 3. **State and world generation** — 22 × 22 tiles, seeded coastline, BFS water
    distances, decoration scatter, starter town, `resetGame(seed)`.
 4. **Economy and simulation** — land value, stats, occupancy, growth/upgrades,
@@ -405,7 +485,11 @@ of the body. Its banner comments number the major sections:
    ticker, toasts, hover pill, tool validation/application (`canApply`,
    `applyTool`), inspector, modals, camera controls, Pointer Events, pinch,
    keyboard, main loop, init.
-10. **Debug API** — `window.Hamlet`.
+10. **Debug API** — `window.Hamlet`, including language and audio test hooks.
+11. **Audio, localization & preferences** (section 15) — lazy Web Audio graph,
+    look-ahead cozy music sequencer, throttled SFX synths, mute/volume/settings
+    handling, visibility suspend, static-DOM translation, live language
+    re-rendering and `localStorage` preferences.
 
 ### Rendering pipeline (Canvas 2D only)
 
@@ -441,8 +525,11 @@ of the body. Its banner comments number the major sections:
   Simulation day rolls for growth/upgrades and window lighting are hash-based;
   vehicle spawning/routing, park variants, free-tree bulldozing and new-city
   seeds use `Math.random`.
-- There is no save/localStorage layer. Every refresh starts from the seeded
-  starter town unless you press New.
+- Game state has no save/localStorage layer. Every refresh starts from the
+  seeded starter town unless you press New. Only interface preferences
+  (language, music/SFX toggles, volumes, master mute) are stored, under
+  `localStorage['hamlet.prefs.v1']`; audio and economy remain deterministic and
+  unaffected by sound settings.
 
 ## Debug and test hook
 
@@ -455,8 +542,8 @@ of the body. Its banner comments number the major sections:
 | `cars` | live array | Current vehicle records |
 | `camera` | live object | `{ x, y, zoom, fitZoom, target, userMoved }` |
 | `layout` | live object | `{ ax, ay, availW, availH, left, right, top, bottom }` safe-area anchors |
-| `modalMode` | getter | `null`, `'budget'`, `'help'` or `'newcity'` |
-| `TOOLS`, `ZONES`, `TIERS`, `DAY_SECONDS` | constants | Definitions used by the game |
+| `modalMode` | getter | `null`, `'budget'`, `'help'`, `'options'` or `'newcity'` |
+| `TOOLS`, `ZONES`, `TIERS`, `DAY_SECONDS` | constants | Definitions used by the game; displayed names follow the current language |
 | `setTool(id, silent?)` | method | Select a tool (`inspect`, `road`, `R`, `C`, `I`, `park`, `bulldoze`) |
 | `canApply(tool, x, y)` | method | Returns `{ ok, cost, reason? }` for a tile |
 | `applyTool(tool, x, y)` | method | Validate, charge and apply a tool to one tile; returns boolean |
@@ -465,18 +552,75 @@ of the body. Its banner comments number the major sections:
 | `fitView(animate)`, `recenterView()`, `zoomStep(factor)` | methods | Camera controls |
 | `resetGame(seed)` | method | Rebuild the world and starter town with a seed; resets HUD/camera/modal |
 | `startNewCity()` | method | Same as confirming New with a random seed (plus welcome toast) |
-| `openBudgetModal()`, `openHelpModal()`, `openNewCityModal()`, `closeModal()` | methods | Open/close panels; modals pause simulation while open |
+| `openBudgetModal()`, `openHelpModal()`, `openOptionsModal()`, `openNewCityModal()`, `closeModal()` | methods | Open/close panels; modals pause simulation while open |
 | `showInspector(x, y)`, `hideInspector()` | methods | Open/close the inspector |
 | `setSpeed(1..3)`, `togglePause()` | methods | Time controls (same as top-bar buttons) |
 | `setSkyPhase(p)`, `setMoney(v)` | methods | Debug helpers to set the ambient day/night phase or treasury |
+| `setLanguage(lang)`, `getLanguage()` | methods | Switch/query the UI language (`'en'` or `'fr'`); saves preferences and re-renders live |
+| `getPreferences()`, `setAudioPrefs(partial)` | methods | Inspect `{lang, musicOn, sfxOn, musicVol, sfxVol, muted}` or update audio fields (`musicOn`, `sfxOn`, `musicVol`, `sfxVol`, `muted`); saves and applies live |
+| `getAudioState()` | method | Audio snapshot: `{supported, unlocked, contextState, playingMusic, barIndex, musicOn, sfxOn, musicVol, sfxVol, muted, rms, peak}` |
+| `playSfx(name)` | method | Trigger a synthesized effect (`click`, `open`, `close`, `road`, `zone`, `park`, `bulldoze`, `invalid`, `upgrade`, `tier`, `ledger`, `newcity`); returns boolean |
 
 > [!NOTE]
-> `simulateDays`, `applyTool`, `setMoney`, `resetGame` and the camera getter
-> mutate the live game; this is a debug surface, not a security boundary. See
+> `simulateDays`, `applyTool`, `setMoney`, `resetGame`, `setLanguage`,
+> `setAudioPrefs`, `playSfx` and the camera getter mutate live state or
+> preferences; this is a debug surface, not a security boundary. See
 > [PROMPT.md](PROMPT.md) for the full self-contained build specification and
 > [AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
 
 ## Verification notes
+
+Latest full pass on **2026-12-26** in real **Windows Chrome 159.0.8154.108**
+through the global `chrome-devtools` MCP bridge (preflight passed), serving
+`python3 -m http.server 8123`: 1442 × 902 CSS at DPR 1.25 for desktop and
+390 × 844 DPR 2 (`mobile, touch`) emulation. No console messages or errors were
+emitted; the only network request was the HTML document.
+
+- **Audio unlock and music:** before any user gesture `getAudioState()` reported
+  `contextState: "none"`, `unlocked: false`, `playingMusic: false`. After a real
+  window click on **Options**, the context was `running`, unlocked true and the
+  music scheduler was advancing bars; analyser readings after settling were
+  RMS ≈ 0.033–0.055 and peak ≈ 0.057–0.154 (default music 55%, master unmuted).
+  Simulated `visibilitychange` hid the tab → context `suspended`, scheduler
+  stopped; visible again → `running` and scheduler resumed.
+- **SFX and mute:** with music off, ten tested synthesized effects
+  (`click`, `road`, `zone`, `park`, `bulldoze`, `invalid`, `upgrade`, `tier`,
+  `ledger`, `newcity`) played successfully; peak levels were **0.051–0.109**
+  and RMS **0.015–0.041**, with no clipping. Real `M` key presses toggled mute:
+  muted gave `playingMusic: false`, RMS/peak 0, quick-mute `aria-pressed="true"`
+  and label `Rétablir le son (M)`; unmuting resumed music (RMS ~0.057, peak
+  ~0.150). Options toggles and sliders update `prefs` and
+  `localStorage['hamlet.prefs.v1']`; reloading restored saved language/audio
+  preferences while the city reset (110 pop, $10,000, Mar 1 · Year 1).
+- **French localization:** a French browser locale auto-selected `fr`;
+  `document.documentElement.lang` was `fr`, title `Hamlet — Un petit
+  constructeur de ville`, HUD showed `10 000 $`, `70 %`, `1 mars · An 1`,
+  `Bourgade`, `Suivant : Village à 160 habitants` and `Le Héraut d’Hamlet`.
+  Switching `fr → en → fr` live and from inside the open Options, Help, Budget
+  and New City modals updated every surface with **zero unreplaced `{placeholder}`
+  tokens**, and French tooltips, inspector rows, hover pills, toasts, news
+  items and validation reasons were verified. English formatting stayed
+  `$10,000`, `70%`, `Mar 1 · Year 1`.
+- **Fixtures unchanged under both locales:** baseline 110 pop / 60–64 jobs /
+  70% happy / demand 31-80-43 / 11 cars / $10,000; untouched starter after
+  `simulateDays(30)` → caps 130-48-40, pop 116, jobs 63 / 88, happy 70%,
+  demand 46-71-49, money $10,422.24, ledger [422]; painted expansion after 30
+  days → 42 buildings, pop 210, jobs 115 / 170, caps 244-98-72, happy 67%,
+  demand 46-100-63, tier 2, money $10,837, ledgers [817]; after 90 days → 49
+  buildings, pop 304, jobs 167 / 204, caps 304-132-72, happy 65%, demand
+  40-100-94, tier 2, money $13,288, ledgers [1251, 1200, 817].
+- **Mobile 390 × 844 (French):** the new five-button action row makes the
+  wrapping top bar 138 px tall (three rows: brand/time, actions, stats) with no
+  overlapping children; `computeLayout()` placed toasts at 158 px below it.
+  Options modal measured 345 × 639 px, fully inside the viewport with every
+  control reachable and no horizontal overflow (document width 390). The
+  previously documented ~14 px Demand/toolbar overlap and 0.32 fit-zoom map
+  cropping are unchanged.
+- **README captures:** five 1440 × 900 CSS captures from the shipped page were
+  refreshed/added and inspected: `hero-day.webp`, `night.webp`, `budget.webp`
+  and `inspector.webp` over the deterministic 120-day demo town (472 citizens,
+  Town, tier 3), plus `french.webp` showing the French Options panel. All are
+  WebP-only compression of real Chrome screenshots.
 
 Checked on **2026-12-21** in real **Windows Chrome 159.0.8154.59** through the
 global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
@@ -514,34 +658,39 @@ global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
   zoom, zoomed daytime town, dusk/night lighting with stars and lit windows,
   Budget modal, handbook modal, hover pill/tool preview, inspector card and the
   night sky. No blank canvases or layout collisions were seen on desktop.
-- **README captures** (2026-12-26, Windows Chrome 159.0.8154.108, 1440 × 900 CSS
-  at DPR 1.25): four README screenshots captured from the live page with no
-  console messages or errors (only the HTML document requested). The daylight,
-  night, Budget and inspector scenes show a deterministic demo town built
-  through `window.Hamlet` and advanced 120 simulated days (472 citizens, Town,
-  tier 3); all four images were inspected visually.
 - **Mobile emulation:** 390 × 844 at DPR 2 (`mobile, touch`) loads without
   console errors and applies the ≤760 px rules (wrapped top bar, bottom toolbar,
   compact demand card, hidden City status and zoom controls, 2-line ticker).
   Known issues measured there are listed below.
 
-**Not verified:** physical touch devices, screen-reader traversal, frame-rate /
-long-session performance profiling, or browsers other than Chrome.
+**Not verified:** human listening on speakers/headphones, physical touch
+devices, screen-reader traversal, frame-rate / long-session performance
+profiling, or browsers other than Chrome.
 
 ## Known limitations
 
 - **Phone portrait layout is best-effort, not mobile-first.** At 390 × 844 the
   fit zoom clamps at 0.32, so the 22 × 22 map spans roughly x = −30 to 420 and
   is cropped about 30 px per side. The compact Demand card also overlaps the
-  right edge of the bottom toolbar by about 14 px. Landscape tablets/desktops
-  are the intended targets; fixing `computeFit()` / mobile dock CSS is the first
-  mobile task (see AGENTS.md).
-- **No persistence.** Refresh, closing the tab, or confirming **New** discards
-  the current town. There is no save slot or undo history.
+  right edge of the bottom toolbar by about 14 px, and the added mute/Options
+  buttons wrap the top bar to three rows (138 px), leaving less map height.
+  Landscape tablets/desktops are the intended targets; fixing `computeFit()` /
+  mobile dock CSS is the first mobile task (see AGENTS.md).
+- **No game save.** Refresh, closing the tab, or confirming **New** discards
+  the current town. There is no save slot or undo history. Only language and
+  audio preferences persist locally (`hamlet.prefs.v1`).
 - **One-tile brush only.** There are no drag-rectangle fills or multi-tile
   brushes; changing zone type requires painting over an undeveloped parcel or
   bulldozing it.
-- **No audio**, by design in this version.
+- **Procedural audio only.** Music and SFX are synthesized live with Web Audio;
+  there are no audio files and no mixer beyond per-channel enable/volume and
+  mute-all. Audio starts after the first user gesture and suspends in hidden
+  tabs. Signal levels were checked programmatically (no clipping); subjective
+  mix, timbre and loudness have not been human-listened on physical speakers or
+  phones, and browsers without Web Audio stay silent.
+- **Two languages.** English and French (`fr-FR`) are bundled; adding another
+  language requires extending the inline dictionary and locale formatting. The
+  repository docs stay English apart from the French screenshot.
 - **No performance telemetry or adaptive quality.** The slab drop shadow uses a
   per-frame `ctx.filter = 'blur(16px)'` pass; it looked fine in Chrome desktop
   checks but has not been profiled on low-end hardware or high-DPR screens.

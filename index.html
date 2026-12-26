@@ -274,6 +274,11 @@ button:focus-visible { outline: 3px solid rgba(244, 193, 93, 0.9); outline-offse
   transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 .top-btn svg { width: 16px; height: 16px; flex: none; }
+.top-btn.icon-only { padding: 0 10px; justify-content: center; }
+.top-btn .sound-mute { display: none; }
+.top-btn.muted .sound-waves { display: none; }
+.top-btn.muted .sound-mute { display: block; }
+.top-btn.muted { color: #f5c15b; border-color: rgba(244, 193, 93, 0.28); }
 .top-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .top-btn:active { transform: translateY(1px); }
 .top-btn.primary {
@@ -973,6 +978,75 @@ input[type="range"].tax-range::-moz-range-thumb {
 .ledger-month { font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-faint); margin-top: 2px; }
 .budget-foot { margin: 12px 0 0; font-size: 10.5px; color: var(--ink-faint); line-height: 1.45; }
 
+/* Options modal */
+.options-box {
+  margin-top: 13px;
+  padding: 13px 15px;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(23, 63, 53, 0.075);
+}
+.settings-kicker {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.lang-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 12px; background: rgba(23, 63, 53, 0.07); }
+.lang-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  height: 34px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.lang-btn:hover { color: var(--ink); }
+.lang-btn.active { background: #fffaf0; color: #173f35; box-shadow: 0 2px 6px rgba(15, 45, 35, 0.15); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 9px; margin-top: 9px; border-top: 1px dashed rgba(23, 63, 53, 0.1); }
+.setting-row:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+.setting-name { font-size: 12px; font-weight: 700; color: var(--ink); }
+.toggle-btn {
+  appearance: none;
+  min-width: 76px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(23, 63, 53, 0.13);
+  background: rgba(23, 63, 53, 0.06);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.toggle-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, #f6c666, #e8a13e);
+  color: #173f35;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.volume-row {
+  display: grid;
+  grid-template-columns: auto 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(23, 63, 53, 0.1);
+}
+.volume-row.disabled { opacity: 0.45; }
+.volume-row label { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.volume-row input[type="range"] { min-width: 0; }
+.volume-row output { font-size: 11px; font-weight: 700; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.options-note { margin: 12px 0 0; font-size: 10.5px; line-height: 1.45; color: var(--ink-faint); }
+
 /* Help modal */
 .help-steps { display: grid; gap: 9px; margin-top: 16px; }
 .help-step {
@@ -1158,7 +1232,7 @@ input[type="range"].tax-range::-moz-range-thumb {
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Isometric map of Hamlet"></canvas>
+<canvas id="game" aria-label="Isometric map of Hamlet" data-i18n-aria="Isometric map of Hamlet"></canvas>
 
 <div id="ui">
   <header id="topbar" class="dark-panel">
@@ -1168,34 +1242,34 @@ input[type="range"].tax-range::-moz-range-thumb {
       </div>
       <div class="brand-text">
         <h1>Hamlet</h1>
-        <p>Mayor's Desk</p>
+        <p data-i18n="Mayor's Desk">Mayor's Desk</p>
       </div>
     </div>
 
-    <div class="stats" aria-label="City overview">
-      <div class="stat" id="statMoney" title="City treasury">
+    <div class="stats" aria-label="City overview" data-i18n-aria="City overview">
+      <div class="stat" id="statMoney" title="City treasury" data-i18n-title="City treasury">
         <span class="stat-ico money" aria-hidden="true">
           <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.8"/><path d="M12.4 7.3c-.6-.6-1.4-.9-2.4-.9-1.4 0-2.4.7-2.4 1.8 0 2.5 5 1.1 5 3.7 0 1.2-1.1 2-2.7 2-1.1 0-2-.3-2.7-1M10 5.2v1.2m0 7.4v1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </span>
-        <div><span class="stat-label">Treasury</span><strong id="moneyVal">$10,000</strong></div>
+        <div><span class="stat-label" data-i18n="Treasury">Treasury</span><strong id="moneyVal">$10,000</strong></div>
       </div>
-      <div class="stat" id="statPop" title="Citizens living in Hamlet">
+      <div class="stat" id="statPop" title="Citizens living in Hamlet" data-i18n-title="Citizens living in Hamlet">
         <span class="stat-ico pop" aria-hidden="true">
           <svg viewBox="0 0 20 20" fill="none"><circle cx="7.6" cy="7.1" r="2.7" stroke="currentColor" stroke-width="1.7"/><path d="M2.6 16c.4-2.8 2.3-4.4 5-4.4s4.6 1.6 5 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="14" cy="8.1" r="2" stroke="currentColor" stroke-width="1.5"/><path d="M13.4 12.1c2.2-.2 3.8 1.1 4.2 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </span>
-        <div><span class="stat-label">Citizens</span><strong id="popVal">0</strong></div>
+        <div><span class="stat-label" data-i18n="Citizens">Citizens</span><strong id="popVal">0</strong></div>
       </div>
-      <div class="stat" id="statJobs" title="Filled jobs out of all job slots">
+      <div class="stat" id="statJobs" title="Filled jobs out of all job slots" data-i18n-title="Filled jobs out of all job slots">
         <span class="stat-ico jobs" aria-hidden="true">
           <svg viewBox="0 0 20 20" fill="none"><rect x="2.7" y="6.2" width="14.6" height="10.2" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M7.2 6V4.9c0-.8.6-1.4 1.4-1.4h2.8c.8 0 1.4.6 1.4 1.4V6M2.9 10.3c2.3 1 4.7 1.5 7.1 1.5s4.8-.5 7.1-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </span>
-        <div><span class="stat-label">Jobs</span><strong id="jobsVal">0 / 0</strong></div>
+        <div><span class="stat-label" data-i18n="Jobs">Jobs</span><strong id="jobsVal">0 / 0</strong></div>
       </div>
-      <div class="stat" id="statHappy" title="Citizen happiness">
+      <div class="stat" id="statHappy" title="Citizen happiness" data-i18n-title="Citizen happiness">
         <span class="stat-ico happy" aria-hidden="true">
           <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.3" stroke="currentColor" stroke-width="1.8"/><circle cx="7.3" cy="8.3" r="1" fill="currentColor"/><circle cx="12.7" cy="8.3" r="1" fill="currentColor"/><path d="M6.6 11.8c.8 1.3 2 2 3.4 2s2.6-.7 3.4-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </span>
-        <div><span class="stat-label">Happiness</span><strong id="happyVal">–</strong></div>
+        <div><span class="stat-label" data-i18n="Happiness">Happiness</span><strong id="happyVal">–</strong></div>
       </div>
     </div>
 
@@ -1204,52 +1278,63 @@ input[type="range"].tax-range::-moz-range-thumb {
         <strong id="dateVal">Mar 1 · Year 1</strong>
         <span id="seasonVal">Spring</span>
       </div>
-      <div class="time-controls" role="group" aria-label="Time controls">
-        <button class="t-btn" id="btnPause" title="Pause or resume (Space)" aria-label="Pause or resume">
+      <div class="time-controls" role="group" aria-label="Time controls" data-i18n-aria="Time controls">
+        <button class="t-btn" id="btnPause" title="Pause or resume (Space)" aria-label="Pause or resume" data-i18n-title="Pause or resume (Space)" data-i18n-aria="Pause or resume">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.2" y="2.6" width="3.3" height="10.8" rx="1.1"/><rect x="9.5" y="2.6" width="3.3" height="10.8" rx="1.1"/></svg>
         </button>
-        <button class="t-btn speed" data-speed="1" title="Normal speed">1×</button>
-        <button class="t-btn speed" data-speed="2" title="Fast">2×</button>
-        <button class="t-btn speed" data-speed="3" title="Very fast">3×</button>
+        <button class="t-btn speed" data-speed="1" title="Normal speed" data-i18n-title="Normal speed">1×</button>
+        <button class="t-btn speed" data-speed="2" title="Fast" data-i18n-title="Fast">2×</button>
+        <button class="t-btn speed" data-speed="3" title="Very fast" data-i18n-title="Very fast">3×</button>
       </div>
     </div>
 
     <div class="top-actions">
-      <button class="top-btn primary" id="btnBudget" title="Open the city budget">
+      <button class="top-btn primary" id="btnBudget" title="Open the city budget" data-i18n-title="Open the city budget">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="11" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M2.8 8.3h14.4M13.6 12.2h1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M5.4 5V4.2c0-.7.6-1.2 1.2-1.2h8.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <span>Budget</span>
+        <span data-i18n="Budget">Budget</span>
       </button>
-      <button class="top-btn" id="btnHelp" title="How to play" aria-label="How to play">
+      <button class="top-btn icon-only" id="btnMute" title="Mute sound (M)" aria-label="Mute sound" aria-pressed="false">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3.1 7.6h3L9.7 4.6v10.8l-3.6-3H3.1z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path class="sound-waves" d="M12.3 7.4a3.7 3.7 0 0 1 0 5.2M14.6 5.1a7.1 7.1 0 0 1 0 9.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path class="sound-mute" d="m12.5 7.4 5 5.2M17.5 7.4l-5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button class="top-btn" id="btnHelp" title="How to play" aria-label="How to play" data-i18n-title="How to play" data-i18n-aria="How to play">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.3" stroke="currentColor" stroke-width="1.7"/><path d="M7.7 7.6a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.2 1-1.2 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10" cy="14.1" r="1" fill="currentColor"/></svg>
-        <span>Help</span>
+        <span data-i18n="Help">Help</span>
       </button>
-      <button class="top-btn" id="btnNew" title="Start a new city" aria-label="New city">
+      <button class="top-btn" id="btnOptions" title="Options" aria-label="Options" data-i18n-title="Options" data-i18n-aria="Options">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="2.7" stroke="currentColor" stroke-width="1.7"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span data-i18n="Options">Options</span>
+      </button>
+      <button class="top-btn" id="btnNew" title="Start a new city" aria-label="New city" data-i18n-title="Start a new city" data-i18n-aria="New city">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.8 8.2A6.3 6.3 0 1 0 16 11.6M15.8 4.7v3.5h-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>New</span>
+        <span data-i18n="New">New</span>
       </button>
     </div>
   </header>
 
-  <nav id="toolbar" class="panel" aria-label="Build tools"></nav>
+  <nav id="toolbar" class="panel" aria-label="Build tools" data-i18n-aria="Build tools"></nav>
 
-  <section id="demandCard" class="panel" title="RCI demand — what the city wants to grow next">
-    <div class="dc-title">Demand</div>
+  <section id="demandCard" class="panel" title="RCI demand — what the city wants to grow next" data-i18n-title="RCI demand — what the city wants to grow next">
+    <div class="dc-title" data-i18n="Demand">Demand</div>
     <div class="rci">
-      <div class="rci-col" id="rciR" title="Residential demand">
+      <div class="rci-col" id="rciR" title="Residential demand" data-i18n-title="Residential demand">
         <div class="rci-track"><div class="rci-fill r" id="barR"></div></div><span>R</span>
       </div>
-      <div class="rci-col" id="rciC" title="Commercial demand">
+      <div class="rci-col" id="rciC" title="Commercial demand" data-i18n-title="Commercial demand">
         <div class="rci-track"><div class="rci-fill c" id="barC"></div></div><span>C</span>
       </div>
-      <div class="rci-col" id="rciI" title="Industrial demand">
+      <div class="rci-col" id="rciI" title="Industrial demand" data-i18n-title="Industrial demand">
         <div class="rci-track"><div class="rci-fill i" id="barI"></div></div><span>I</span>
       </div>
     </div>
   </section>
 
-  <section id="goalsCard" class="panel" aria-label="City milestone and advisor">
+  <section id="goalsCard" class="panel" aria-label="City milestone and advisor" data-i18n-aria="City milestone and advisor">
     <div class="gc-head">
-      <span class="eyebrow">City status</span>
+      <span class="eyebrow" data-i18n="City status">City status</span>
       <span class="gc-chip" id="tierChip">Settlement</span>
     </div>
     <div class="gc-tier">
@@ -1266,7 +1351,7 @@ input[type="range"].tax-range::-moz-range-thumb {
         <svg viewBox="0 0 24 24" fill="none"><path d="M5.2 12.4c0-4 2.9-7 6.8-7s6.8 3 6.8 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.2 12.8h15.6c.3 0 .5.3.5.6 0 .3-.2.6-.5.6h-1c-.3 2.8-1.9 3.7-3.6 4.1v1.1c0 .7-.5 1.2-1.2 1.2h-4c-.7 0-1.2-.5-1.2-1.2v-1.1c-1.7-.4-3.3-1.3-3.6-4.1h-1c-.3 0-.5-.3-.5-.6 0-.3.2-.6.5-.6Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 2.8v2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </span>
       <div>
-        <span class="eyebrow advisor-label">Advisor</span>
+        <span class="eyebrow advisor-label" data-i18n="Advisor">Advisor</span>
         <p id="adviceText">Welcome, Mayor! Paint roads and zones beside them to grow your town.</p>
       </div>
     </div>
@@ -1274,27 +1359,27 @@ input[type="range"].tax-range::-moz-range-thumb {
 
   <aside id="inspector" class="panel hidden" aria-live="polite"></aside>
 
-  <div id="zoomControls" class="panel" aria-label="Map zoom">
-    <button class="zoom-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">
+  <div id="zoomControls" class="panel" aria-label="Map zoom" data-i18n-aria="Map zoom">
+    <button class="zoom-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in" data-i18n-title="Zoom in" data-i18n-aria="Zoom in">
       <svg viewBox="0 0 20 20" fill="none"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <button class="zoom-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">
+    <button class="zoom-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out" data-i18n-title="Zoom out" data-i18n-aria="Zoom out">
       <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 10h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <button class="zoom-btn" id="zoomCenter" title="Recenter map (F)" aria-label="Recenter map">
+    <button class="zoom-btn" id="zoomCenter" title="Recenter map (F)" aria-label="Recenter map" data-i18n-title="Recenter map (F)" data-i18n-aria="Recenter map">
       <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="4.2" stroke="currentColor" stroke-width="1.7"/><path d="M10 2.6v2.6M10 14.8v2.6M2.6 10h2.6M14.8 10h2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
   </div>
 
   <footer id="ticker" class="dark-panel">
-    <span class="ticker-badge"><i class="ticker-dot"></i>Hamlet Herald</span>
+    <span class="ticker-badge"><i class="ticker-dot"></i><span data-i18n="Hamlet Herald">Hamlet Herald</span></span>
     <span class="ticker-divider" aria-hidden="true"></span>
     <span id="tickerText" aria-live="polite">Welcome to Hamlet!</span>
     <span class="ticker-hints" aria-hidden="true">
-      <span><kbd>Right-drag</kbd> pan</span>
-      <span><kbd>Scroll</kbd> zoom</span>
-      <span><kbd>Space</kbd> pause</span>
-      <span><kbd>1–7</kbd> tools</span>
+      <span data-i18n-html="<kbd>Right-drag</kbd> pan"><kbd>Right-drag</kbd> pan</span>
+      <span data-i18n-html="<kbd>Scroll</kbd> zoom"><kbd>Scroll</kbd> zoom</span>
+      <span data-i18n-html="<kbd>Space</kbd> pause"><kbd>Space</kbd> pause</span>
+      <span data-i18n-html="<kbd>1–7</kbd> tools"><kbd>1–7</kbd> tools</span>
     </span>
   </footer>
 
@@ -1321,9 +1406,406 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const pad2 = n => String(n).padStart(2, '0');
 
-function money(n) { return '$' + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+/* ── Preferences & localization ── */
+const PREF_KEY = 'hamlet.prefs.v1';
+const PREF_DEFAULTS = { lang: 'en', musicOn: true, sfxOn: true, musicVol: 55, sfxVol: 70, muted: false };
+function detectLanguage() {
+  try {
+    const raw = (Array.isArray(navigator.languages) && navigator.languages[0]) || navigator.language || 'en';
+    return /^fr\b/i.test(String(raw)) ? 'fr' : 'en';
+  } catch (e) { return 'en'; }
+}
+function clampPref(v, min, max, def) {
+  v = Number(v);
+  return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+}
+function loadPrefs() {
+  const out = { ...PREF_DEFAULTS, lang: detectLanguage() };
+  try {
+    const raw = localStorage.getItem(PREF_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.lang === 'en' || p.lang === 'fr') out.lang = p.lang;
+        if (typeof p.musicOn === 'boolean') out.musicOn = p.musicOn;
+        if (typeof p.sfxOn === 'boolean') out.sfxOn = p.sfxOn;
+        if (typeof p.muted === 'boolean') out.muted = p.muted;
+        out.musicVol = Math.round(clampPref(p.musicVol, 0, 100, out.musicVol));
+        out.sfxVol = Math.round(clampPref(p.sfxVol, 0, 100, out.sfxVol));
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+const prefs = loadPrefs();
+let currentLang = prefs.lang;
+function savePrefs() {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      lang: prefs.lang, musicOn: prefs.musicOn, sfxOn: prefs.sfxOn,
+      musicVol: prefs.musicVol, sfxVol: prefs.sfxVol, muted: prefs.muted
+    }));
+  } catch (e) {}
+}
+const FR = {
+  "Hamlet — A Tiny City Builder": "Hamlet — Un petit constructeur de ville",
+  "Hamlet is a cozy little isometric city builder you can play right in your browser.": "Hamlet est un charmant petit jeu de construction de ville isométrique, jouable directement dans votre navigateur.",
+  "Isometric map of Hamlet": "Carte isométrique de Hamlet",
+  "Mayor's Desk": "Bureau du maire",
+  "City overview": "Aperçu de la ville",
+  "City treasury": "Trésorerie de la ville",
+  "Treasury": "Trésorerie",
+  "Citizens living in Hamlet": "Habitants de Hamlet",
+  "Citizens": "Habitants",
+  "Filled jobs out of all job slots": "Emplois pourvus sur l’ensemble des postes",
+  "Jobs": "Emplois",
+  "Citizen happiness": "Bonheur des habitants",
+  "Happiness": "Bonheur",
+  "Time controls": "Commandes du temps",
+  "Pause or resume (Space)": "Mettre en pause ou reprendre (Espace)",
+  "Pause or resume": "Mettre en pause ou reprendre",
+  "Resume (Space)": "Reprendre (Espace)",
+  "Pause (Space)": "Mettre en pause (Espace)",
+  "Normal speed": "Vitesse normale",
+  "Fast": "Rapide",
+  "Very fast": "Très rapide",
+  "Open the city budget": "Ouvrir le budget de la ville",
+  "Budget": "Budget",
+  "How to play": "Comment jouer",
+  "Help": "Aide",
+  "Start a new city": "Fonder une nouvelle ville",
+  "New city": "Nouvelle ville",
+  "New": "Nouvelle",
+  "Options": "Options",
+  "Build tools": "Outils de construction",
+  "RCI demand — what the city wants to grow next": "Demande RCI — ce que la ville souhaite développer",
+  "Demand": "Demande",
+  "Residential demand": "Demande résidentielle",
+  "Commercial demand": "Demande commerciale",
+  "Industrial demand": "Demande industrielle",
+  "Residential demand: {pct}": "Demande résidentielle : {pct}",
+  "Commercial demand: {pct}": "Demande commerciale : {pct}",
+  "Industrial demand: {pct}": "Demande industrielle : {pct}",
+  "City milestone and advisor": "Étapes de la ville et conseiller",
+  "City status": "Statut de la ville",
+  "Advisor": "Conseiller",
+  "Map zoom": "Zoom de la carte",
+  "Zoom in": "Zoom avant",
+  "Zoom out": "Zoom arrière",
+  "Recenter map (F)": "Recentrer la carte (F)",
+  "Recenter map": "Recentrer la carte",
+  "Hamlet Herald": "Le Héraut d’Hamlet",
+  "Welcome to Hamlet!": "Bienvenue à Hamlet !",
+  "Mute sound (M)": "Couper le son (M)",
+  "Unmute sound (M)": "Rétablir le son (M)",
+  "Mute sound": "Couper le son",
+  "Unmute sound": "Rétablir le son",
+  "Music": "Musique",
+  "Sound effects": "Effets sonores",
+  "Music volume": "Volume de la musique",
+  "Sound effects volume": "Volume des effets sonores",
+  "Volume": "Volume",
+  "On": "Oui",
+  "Off": "Non",
+  "Mute all sound": "Couper tout le son",
+  "Language": "Langue",
+  "Settings": "Réglages",
+  "Back to the city": "Retour à la ville",
+  "Close (Esc)": "Fermer (Échap)",
+  "Cancel": "Annuler",
+  "<kbd>Right-drag</kbd> pan": "<kbd>Glisser droit</kbd> déplacer",
+  "<kbd>Scroll</kbd> zoom": "<kbd>Molette</kbd> zoom",
+  "<kbd>Space</kbd> pause": "<kbd>Espace</kbd> pause",
+  "<kbd>1–7</kbd> tools": "<kbd>1–7</kbd> outils",
+  "Inspect": "Inspecter",
+  "Click any tile for details": "Cliquez sur une case pour les détails",
+  "Road": "Route",
+  "Streets unlock growth": "Les rues permettent la croissance",
+  "Residential zone": "Zone résidentielle",
+  "Homes for citizens": "Logements pour les habitants",
+  "Commercial zone": "Zone commerciale",
+  "Shops, offices and jobs": "Commerces, bureaux et emplois",
+  "Industrial zone": "Zone industrielle",
+  "Factories and workshops": "Usines et ateliers",
+  "Park": "Parc",
+  "Happiness & land value": "Bonheur et valeur foncière",
+  "Bulldoze": "Démolir",
+  "Clear a tile": "Vider une case",
+  "Free": "Gratuit",
+  "Residential": "Résidentiel",
+  "Commercial": "Commercial",
+  "Industrial": "Industriel",
+  "Cottages": "Pavillons",
+  "Apartments": "Immeubles",
+  "High-rise": "Tours résidentielles",
+  "Corner shop": "Épicerie de quartier",
+  "Office block": "Immeuble de bureaux",
+  "Glass tower": "Tour de verre",
+  "Workshop": "Atelier",
+  "Factory": "Usine",
+  "Industrial works": "Complexe industriel",
+  "Homes for citizens. Needs a street, jobs and steady demand.": "Logements pour les habitants. Il faut une rue, des emplois et une demande régulière.",
+  "Shops and offices that employ citizens and pay taxes.": "Commerces et bureaux qui emploient des habitants et paient des impôts.",
+  "Workshops and factories. Plenty of jobs, a little pollution.": "Ateliers et usines. Beaucoup d’emplois, un peu de pollution.",
+  "residential": "résidentiels",
+  "commercial": "commerciaux",
+  "industrial": "industriels",
+  "Outpost": "Avant-poste",
+  "Settlement": "Bourgade",
+  "Village": "Village",
+  "Town": "Bourg",
+  "City": "Ville",
+  "Metropolis": "Métropole",
+  "Jan": "janv.",
+  "Feb": "févr.",
+  "Mar": "mars",
+  "Apr": "avr.",
+  "May": "mai",
+  "Jun": "juin",
+  "Jul": "juil.",
+  "Aug": "août",
+  "Sep": "sept.",
+  "Oct": "oct.",
+  "Nov": "nov.",
+  "Dec": "déc.",
+  "January": "janvier",
+  "February": "février",
+  "March": "mars",
+  "April": "avril",
+  "June": "juin",
+  "July": "juillet",
+  "August": "août",
+  "September": "septembre",
+  "October": "octobre",
+  "November": "novembre",
+  "December": "décembre",
+  "Spring": "Printemps",
+  "Summer": "Été",
+  "Autumn": "Automne",
+  "Winter": "Hiver",
+  "Scroll": "Molette",
+  "arrows": "flèches",
+  "{month} {day} · Year {year}": "{day} {month} · An {year}",
+  "Next: {tier} at {count} citizens": "Suivant : {tier} à {count} habitants",
+  "{pop} / {target} citizens": "{pop} / {target} habitants",
+  "{count} to go": "Encore {count}",
+  "Top tier reached — Hamlet is thriving!": "Palier maximal atteint — Hamlet prospère !",
+  "{count} citizens": "{count} habitants",
+  "Top tier": "Palier maximal",
+  "Welcome, Mayor! Paint roads and zones beside them to grow your town.": "Bienvenue, Maire ! Tracez des rues et des zones à côté pour développer votre ville.",
+  "Welcome, Mayor! Pick <b>Road</b> (key 2) and drag along the grass to extend Main Street.": "Bienvenue, Maire ! Choisissez <b>Route</b> (touche 2) et faites glisser sur l’herbe pour prolonger la rue Principale.",
+  "You have <b>{n} zoned parcel</b> with no street beside it. Add a road so builders can reach it.": "Vous avez <b>{n} parcelle zonée</b> sans rue à côté. Ajoutez une route pour que les constructeurs puissent y accéder.",
+  "You have <b>{n} zoned parcels</b> with no street beside them. Add a road so builders can reach them.": "Vous avez <b>{n} parcelles zonées</b> sans rue à côté. Ajoutez une route pour que les constructeurs puissent y accéder.",
+  "Every town needs a street. Paint a <b>road</b> first, then zone the land beside it.": "Toute ville a besoin d’une rue. Tracez d’abord une <b>route</b>, puis zonez le terrain à côté.",
+  "The treasury is looking thin. Open <b>Budget</b> to adjust taxes, or hold off on new spending for a bit.": "La trésorerie s’essouffle. Ouvrez <b>Budget</b> pour ajuster les impôts ou remettez les dépenses à plus tard.",
+  "Unemployment is <b>{pct}</b>. Paint blue commercial or amber industrial zones to create jobs.": "Le chômage atteint <b>{pct}</b>. Tracez des zones commerciales bleues ou industrielles ambre pour créer des emplois.",
+  "Shops are in high demand! Paint <b>blue commercial zones</b> along a street to turn all those customers into jobs.": "Les commerces sont très demandés ! Tracez des <b>zones commerciales bleues</b> le long d’une rue pour transformer ces clients en emplois.",
+  "Word is out about Hamlet — residents are lining up. Zone more <b>green residential land</b> beside a road.": "Hamlet fait parler de lui — les habitants font la queue. Zonez plus de <b>terrains résidentiels verts</b> le long d’une route.",
+  "Businesses need more room. Zone <b>amber industrial land</b> — just keep factories away from homes.": "Les entreprises manquent de place. Zonez des <b>terrains industriels ambre</b> — éloignez simplement les usines des logements.",
+  "Some homes are sitting empty. Grow <b>jobs</b> with shops or workshops so residents can move in.": "Des logements restent vides. Développez les <b>emplois</b> avec des commerces ou des ateliers pour attirer des habitants.",
+  "Green space is stretched thin. Add a <b>park</b> to lift happiness and nearby land value.": "Les espaces verts manquent. Ajoutez un <b>parc</b> pour améliorer le bonheur et la valeur foncière alentour.",
+  "At <b>{rate}</b>, taxes are on the steep side. Lowering them a little could brighten the mood and spark growth.": "À <b>{rate}</b>, les impôts sont assez élevés. Les baisser un peu pourrait détendre l’ambiance et relancer la croissance.",
+  "Buildings upgrade to taller, denser versions when demand is strong and <b>land value</b> is high. Parks help!": "Les bâtiments deviennent plus hauts et plus denses quand la demande est forte et la <b>valeur foncière</b> élevée. Les parcs aident !",
+  "Keep an eye on the <b>RCI bars</b> — they show where the city wants to grow next.": "Gardez un œil sur les <b>barres RCI</b> — elles indiquent comment la ville veut grandir.",
+  "Every building needs a <b>street</b> along one side. Bulldozing a street can cut a building off from the grid.": "Chaque bâtiment a besoin d’une <b>rue</b> le long d’un côté. Démolir une rue peut isoler un bâtiment du réseau.",
+  "Factories create valuable jobs, but their pollution lowers nearby land value. Parks make great buffers.": "Les usines créent des emplois précieux, mais leur pollution fait baisser la valeur foncière alentour. Les parcs font d’excellents tampons.",
+  "You can pan with <b>right-drag</b> or <b>WASD</b>, zoom with the scroll wheel, and pause with <b>Space</b>.": "Déplacez la carte avec <b>glisser droit</b> ou <b>WASD</b>, zoomez à la molette et mettez en pause avec <b>Espace</b>.",
+  "Hamlet is now a {tier}!": "Nouveau titre pour Hamlet : {tier} !",
+  "Population reached {pop}. The region sent a {grant} development grant.": "La population atteint {pop}. La région accorde une subvention de {grant} pour le développement.",
+  "Milestone: Hamlet officially becomes a {tier} ({pop}+ citizens)!": "Étape franchie : Hamlet accède officiellement au titre de {tier} ({pop} habitants et plus) !",
+  "A neighbourhood building just grew taller — strong demand and high land value are paying off.": "Un bâtiment du quartier vient de gagner un étage — la forte demande et la valeur foncière élevée portent leurs fruits.",
+  "Ground has broken on a new {building}! More are sure to follow.": "Un {building} vient de sortir de terre ! D’autres suivront sûrement.",
+  "cottage": "pavillon",
+  "corner shop": "commerce",
+  "workshop": "atelier",
+  "The {month} ledger closed at {net} — revenue {revenue}, expenses {expenses}.": "Le bilan de {month} est clôturé à {net} — recettes {revenue}, dépenses {expenses}.",
+  "{month} ledger closed": "Bilan de {month} clôturé",
+  "Revenue {revenue} − expenses {expenses} = {net} added to the treasury.": "Recettes {revenue} − dépenses {expenses} = {net} versé à la trésorerie.",
+  "Treasury watch: Hamlet is {amount} in the red. Consider trimming costs or adjusting taxes.": "Alerte trésorerie : Hamlet est dans le rouge ({amount}). Pensez à réduire les dépenses ou à ajuster les impôts.",
+  "Fresh asphalt! Zones beside a street can now grow.": "Bitume tout frais ! Les zones proches d’une rue peuvent maintenant se développer.",
+  "A new park opens to the public. Green space lifts happiness and nearby land value.": "Un nouveau parc ouvre au public. Les espaces verts améliorent le bonheur et la valeur foncière alentour.",
+  "Land has been zoned! If it touches a street, builders will break ground when demand allows.": "Le terrain est zoné ! S’il touche une rue, les constructeurs commenceront dès que la demande le permettra.",
+  "Planning desk: {n} zoned parcel is still waiting for a street connection.": "Service d’urbanisme : {n} parcelle zonée attend encore un raccordement à une rue.",
+  "Planning desk: {n} zoned parcels are still waiting for a street connection.": "Service d’urbanisme : {n} parcelles zonées attendent encore un raccordement à une rue.",
+  "Help wanted: unemployment sits at {pct} as job seekers outnumber open positions.": "On recrute : le chômage s’élève à {pct}, les demandeurs d’emploi dépassent les postes disponibles.",
+  "Retailers report brisk business and are scouting for new locations in Hamlet.": "Les commerçants font de bonnes affaires et cherchent de nouveaux emplacements à Hamlet.",
+  "Homebuilders say demand for housing is outpacing supply.": "Les constructeurs disent que la demande de logements dépasse l’offre.",
+  "Letters to the editor: citizens hope for lower taxes and a little more green space.": "Courrier des lecteurs : les habitants espèrent des impôts plus bas et un peu plus d’espaces verts.",
+  "Hamlet ranks among the happiest small towns in the region.": "Hamlet figure parmi les petites villes les plus heureuses de la région.",
+  "Clear skies and a gentle breeze — perfect weather for a stroll through town.": "Ciel dégagé et douce brise — un temps parfait pour flâner en ville.",
+  "Local café reports that cinnamon buns are selling out before noon.": "Le café du coin signale que les roulés à la cannelle partent avant midi.",
+  "The farmers’ market opens early this weekend along Main Street.": "Le marché fermier ouvrira tôt ce week-end le long de la rue Principale.",
+  "A flock of geese was spotted taking the scenic route over the bay.": "Une volée d’oies a été aperçue faisant un détour panoramique au-dessus de la baie.",
+  "Gardeners along Cross Street say the flower beds have never looked better.": "Les jardiniers de la rue de la Croix disent que les massifs n’ont jamais été aussi beaux.",
+  "The library’s jigsaw puzzle club is looking for a few more members.": "Le club de puzzles de la bibliothèque cherche encore quelques membres.",
+  "Bay water": "Eau de la baie",
+  "Can't build here": "Impossible de construire ici",
+  "Sandy shore": "Plage de sable",
+  "Buildable land": "Terrain constructible",
+  "Wooded meadow": "Pré boisé",
+  "Meadow": "Pré",
+  "Street": "Rue",
+  "Dead end": "Impasse",
+  "Needs a road": "Rue requise",
+  "Pocket park": "Petit parc",
+  "Pond garden": "Jardin avec étang",
+  "Fountain plaza": "Place avec fontaine",
+  "residents": "habitants",
+  "workers": "employés",
+  "No road · ": "Sans rue · ",
+  "Demand {pct}": "Demande {pct}",
+  "{n} connected side": "{n} côté relié",
+  "{n} connected sides": "{n} côtés reliés",
+  "Not enough funds": "Fonds insuffisants",
+  "That costs {cost}. Open Budget to adjust taxes, or pause new spending for a moment.": "Cela coûte {cost}. Ouvrez Budget pour ajuster les impôts ou marquez une pause dans les dépenses.",
+  "Outside the map": "Hors de la carte",
+  "Can't build on water": "Construction impossible sur l’eau",
+  "Already a street": "Rue déjà présente",
+  "Bulldoze this first": "Démolissez d’abord ceci",
+  "Already zoned {zone}": "Zone {zone} déjà présente",
+  "Nothing to clear": "Rien à démolir",
+  "Upgraded!": "Amélioré !",
+  "Stillwater Bay": "Baie de Stillwater",
+  "Water": "Eau",
+  "A calm bay along the shore. Water lifts the value of nearby land, but you can’t build on it.": "Une baie paisible le long du rivage. L’eau augmente la valeur des terrains voisins, mais on ne peut pas y construire.",
+  "Nearest shore": "Rive la plus proche",
+  "{n} tiles": "{n} cases",
+  "Land value bonus": "Bonus de valeur foncière",
+  "up to +7 nearby": "jusqu’à +7 à proximité",
+  "Buildable": "Constructible",
+  "No": "Non",
+  "Open land": "Terrain libre",
+  "Soft sand at the water’s edge. You can build here, though the ground is a little less valuable than meadow.": "Sable doux au bord de l’eau. On peut y construire, mais le terrain vaut un peu moins qu’un pré.",
+  "A leafy patch of meadow. Trees add a touch of land value — building here will clear them.": "Un coin de pré arboré. Les arbres apportent un léger bonus de valeur foncière — construire ici les fera disparaître.",
+  "A quiet patch of open land, ready for a street, a park or a zone.": "Un paisible terrain libre, prêt à accueillir une rue, un parc ou une zone.",
+  "Land value": "Valeur foncière",
+  "Road access": "Accès routier",
+  "Connected": "Relié au réseau",
+  "No road beside it": "Aucune rue à côté",
+  "Streets, zones and parks placed here clear the plants automatically. Bulldozing a tree by itself costs {cost}.": "Les rues, zones et parcs posés ici retirent automatiquement la végétation. Démolir un arbre seul coûte {cost}.",
+  "Streets carry traffic and let zones grow. Every building needs a street along at least one side.": "Les rues font circuler le trafic et permettent aux zones de se développer. Chaque bâtiment a besoin d’une rue le long d’au moins un côté.",
+  "Connected sides": "Côtés reliés",
+  "{n} of 4": "{n} sur 4",
+  "Upkeep": "Entretien",
+  "$1.80 / month": "1,80 $ / mois",
+  "$10 / month": "10 $ / mois",
+  "Undeveloped parcel": "Parcelle non développée",
+  "{zone} demand": "Demande {zone}",
+  "This parcel needs a street on at least one side before it can grow.": "Cette parcelle a besoin d’une rue sur au moins un côté avant de pouvoir se développer.",
+  "Demand is soft right now. This parcel will develop once its RCI bar rises above 24%.": "La demande est molle en ce moment. Cette parcelle se développera quand sa barre RCI dépassera 24 %.",
+  "Ready to build. New {zone} buildings will appear here while demand stays up.": "Prête à construire. De nouveaux bâtiments {zone} apparaîtront ici tant que la demande restera soutenue.",
+  "A breath of fresh air. Parks make the whole city happier and raise land value within four tiles.": "Une bouffée d’air frais. Les parcs rendent toute la ville plus heureuse et augmentent la valeur foncière dans un rayon de quatre cases.",
+  "Land value here": "Valeur foncière ici",
+  "City happiness bonus": "Bonus de bonheur de la ville",
+  "Residents": "Habitants",
+  "Workers": "Employés",
+  "{zone} · Level {level} of 3": "{zone} · Niveau {level} sur 3",
+  "A cozy home in the neighbourhood.": "Un pavillon douillet dans le quartier.",
+  "A mid-rise apartment block.": "Un immeuble d’appartements de moyenne hauteur.",
+  "A tall residential tower.": "Une haute tour résidentielle.",
+  "A neighbourhood shop with bright windows.": "Une boutique de quartier aux vitrines lumineuses.",
+  "A busy office block with shops at street level.": "Un immeuble de bureaux animé avec des commerces au rez-de-chaussée.",
+  "A gleaming downtown tower.": "Une tour étincelante du centre-ville.",
+  "A small workshop with a modest chimney.": "Un petit atelier avec une modeste cheminée.",
+  "A busy factory with a tall smokestack.": "Une usine active avec une haute cheminée.",
+  "A sprawling industrial works with silos.": "Un vaste complexe industriel avec des silos.",
+  "City tax": "Impôt municipal",
+  "~{amount} / month": "~{amount} / mois",
+  "Cut off": "Isolé",
+  "Cut off from the street network. Reconnect a road along one side and this building will come back to life.": "Coupé du réseau routier. Reliez à nouveau une route le long d’un côté et ce bâtiment reprendra vie.",
+  "Prime for an upgrade — strong demand and land value could make this building grow taller soon.": "Prêt pour une amélioration — une forte demande et la valeur foncière pourraient bientôt faire grandir ce bâtiment.",
+  "Can upgrade to {next} when {zone} demand is above {dem}, land value is {lv}+ and the building is well occupied.": "Pourra évoluer en {next} quand la demande {zone} dépassera {dem}, que la valeur foncière sera d’au moins {lv} et que le bâtiment sera bien occupé.",
+  "Close inspector": "Fermer l’inspecteur",
+  "Close budget": "Fermer le budget",
+  "City finances": "Finances de la ville",
+  "Monthly Budget": "Budget mensuel",
+  "Next ledger in {days} day": "Prochain bilan dans {days} jour",
+  "Next ledger in {days} days": "Prochain bilan dans {days} jours",
+  "Residential tax": "Impôt résidentiel",
+  "Commercial tax": "Impôt commercial",
+  "Industrial tax": "Impôt industriel",
+  "Streets": "Rues",
+  "Parks & recreation": "Parcs et loisirs",
+  "City services & upkeep": "Services urbains et entretien",
+  "Projected monthly balance": "Solde mensuel prévu",
+  "{net} / month": "{net} / mois",
+  "Property tax rate": "Taux d’imposition foncière",
+  "Recent ledgers": "Bilans récents",
+  "Last six months": "Six derniers mois",
+  "Revenue is collected when each month closes — 30 days. Taxes come from filled jobs and occupied homes; upkeep is charged for every street, park, building and city service. Higher taxes bring in more but lower happiness and slow growth.": "Les recettes sont encaissées à la clôture de chaque mois — tous les 30 jours. Les impôts proviennent des emplois pourvus et des logements occupés ; l’entretien est dû pour chaque rue, parc, bâtiment et service urbain. Des impôts plus élevés rapportent davantage mais réduisent le bonheur et ralentissent la croissance.",
+  "Year {year} · {month} · projected from today’s city": "An {year} · {month} · projection à partir de la ville actuelle",
+  "<b>{rate}</b> — a light touch. Citizens are delighted, though revenue is modest.": "<b>{rate}</b> — la main légère. Les habitants sont ravis, même si les recettes restent modestes.",
+  "<b>{rate}</b> — balanced. A sensible rate most citizens are happy to pay.": "<b>{rate}</b> — équilibré. Un taux raisonnable que la plupart des habitants acceptent volontiers.",
+  "<b>{rate}</b> — getting noticeable. Growth slows a little as household budgets tighten.": "<b>{rate}</b> — cela commence à se sentir. La croissance ralentit un peu à mesure que les budgets se resserrent.",
+  "<b>{rate}</b> — steep. Expect grumbling, lower happiness and slower growth.": "<b>{rate}</b> — élevé. Attendez-vous à des grognements, moins de bonheur et une croissance plus lente.",
+  "No ledgers closed yet.<br>Your first statement arrives when the month ends.": "Aucun bilan clôturé pour l’instant.<br>Votre premier relevé arrivera à la fin du mois.",
+  "{month} {year} — revenue {revenue}, expenses {expenses}, net {net}": "{month} · An {year} — recettes {revenue}, dépenses {expenses}, solde {net}",
+  "Revenue · {rate} tax": "Recettes · impôt {rate}",
+  "Monthly expenses": "Dépenses mensuelles",
+  "Close help": "Fermer l’aide",
+  "Mayor’s handbook": "Manuel du maire",
+  "How to grow Hamlet": "Comment développer Hamlet",
+  "A tiny city builder — no manuals, no pressure. Lay a few streets, paint some zones, then watch your town find its feet.": "Un petit constructeur de ville — sans manuel ni pression. Tracez quelques rues, posez des zones, puis regardez votre ville prendre son envol.",
+  "Streets first, then zones": "D’abord les rues, ensuite les zones",
+  "Pick <b>Road</b> and drag across the grass to extend Main Street. Then paint <b class=\"c-r\">Residential</b>, <b class=\"c-c\">Commercial</b> or <b class=\"c-i\">Industrial</b> zones onto empty tiles. A zone grows only when at least one side touches a street — parcels without one show a little amber <b>!</b>.": "Choisissez <b>Route</b> et faites glisser sur l’herbe pour prolonger la rue Principale. Peignez ensuite des zones <b class=\"c-r\">résidentielles</b>, <b class=\"c-c\">commerciales</b> ou <b class=\"c-i\">industrielles</b> sur les cases vides. Une zone ne se développe que si au moins un côté touche une rue — les parcelles isolées affichent un petit <b>!</b> ambre.",
+  "Follow the demand bars": "Suivez les barres de demande",
+  "The <b>RCI meter</b> shows what Hamlet wants next: green homes, blue shops &amp; offices, amber industry. Keep the three in balance and check the <b>Advisor</b> card for hints. Factories create jobs but pollute nearby land; <b>parks</b> lift land value and happiness.": "Le <b>compteur RCI</b> indique ce dont Hamlet a besoin ensuite : logements verts, commerces et bureaux bleus, industrie ambre. Gardez les trois en équilibre et consultez la carte <b>Conseiller</b> pour des astuces. Les usines créent des emplois mais polluent les terrains voisins ; les <b>parcs</b> augmentent la valeur foncière et le bonheur.",
+  "Balance the monthly ledger": "Équilibrez le bilan mensuel",
+  "Every 30 days taxes arrive and upkeep is due. Open <b>Budget</b> to see the breakdown and nudge the tax rate (5–15%). Lower taxes make citizens happier and keen to grow; higher taxes fund a bigger city but sour the mood.": "Tous les 30 jours, les impôts sont encaissés et l’entretien est dû. Ouvrez <b>Budget</b> pour voir le détail et ajuster le taux d’imposition (5 à 15 %). Des impôts plus bas rendent les habitants plus heureux et enclins à faire grandir la ville ; des impôts plus élevés financent une ville plus grande mais assombrissent l’ambiance.",
+  "Let the skyline rise": "Laissez monter les immeubles",
+  "Buildings upgrade to taller, denser versions on their own when demand is strong, land value is high and they’re well occupied. As population passes milestones, Hamlet climbs from <b>Outpost</b> to <b>Metropolis</b> — with a development grant for each new title.": "Les bâtiments évoluent d’eux-mêmes vers des versions plus hautes et plus denses lorsque la demande est forte, la valeur foncière élevée et le taux d’occupation satisfaisant. À mesure que la population franchit des paliers, Hamlet grimpe d’<b>Avant-poste</b> à <b>Métropole</b> — avec une subvention de développement à chaque nouveau titre.",
+  "What the colors mean": "Signification des couleurs",
+  "<b>Residential</b> — homes for citizens": "<b>Résidentiel</b> — logements pour les habitants",
+  "<b>Commercial</b> — shops, offices &amp; jobs": "<b>Commercial</b> — commerces, bureaux et emplois",
+  "<b>Industrial</b> — workshops, factories &amp; jobs": "<b>Industriel</b> — ateliers, usines et emplois",
+  "<b>Park</b> — happiness &amp; land value": "<b>Parc</b> — bonheur et valeur foncière",
+  "<b>Street</b> — needed beside every zone": "<b>Rue</b> — nécessaire le long de chaque zone",
+  "Controls": "Commandes",
+  "Left-drag": "Glisser gauche",
+  "Build &amp; paint zones": "Construire et peindre des zones",
+  "Right-drag": "Glisser droit",
+  "Pan the map": "Déplacer la carte",
+  "Zoom in and out": "Zoom avant et arrière",
+  "Space": "Espace",
+  "Pause / resume": "Pause / reprendre",
+  "Pick a tool": "Choisir un outil",
+  "Recenter the map": "Recentrer la carte",
+  "Mute / unmute sound": "Couper / rétablir le son",
+  "Close panels · back to Inspect": "Fermer les panneaux · revenir à Inspecter",
+  "Every zone costs {zone}, a street {street} and a park {park}. Bulldozing costs {bulldoze} ({tree} for wild trees). Can’t build something? The preview turns red — usually it needs a bulldozer first.": "Chaque zone coûte {zone}, une rue {street} et un parc {park}. Démolir coûte {bulldoze} ({tree} pour les arbres sauvages). Impossible de construire ? L’aperçu devient rouge — il faut généralement démolir d’abord.",
+  "Got it, Mayor": "Compris, Maire",
+  "New map": "Nouvelle carte",
+  "Start a new city?": "Fonder une nouvelle ville ?",
+  "This rolls fresh terrain, woodland and shoreline, then founds a brand-new starter village. Your current Hamlet, treasury and bragging rights will be replaced.": "Cela génère un nouveau relief, de nouveaux bois et un nouveau rivage, puis fonde un tout nouveau village de départ. Votre Hamlet actuel, votre trésorerie et votre fierté seront remplacés.",
+  "A new bay shoreline and forest layout": "Un nouveau rivage de baie et de nouveaux bois",
+  "The same cozy Main Street starter town": "Le même charmant village de départ autour de la rue Principale",
+  "A clean {amount} treasury and March 1 calendar": "Une trésorerie neuve de {amount} et un calendrier au 1er mars",
+  "Keep my city": "Garder ma ville",
+  "Found a new city": "Fonder une nouvelle ville",
+  "A fresh start": "Un nouveau départ",
+  "A new Hamlet has been founded on brand-new land. Happy planning, Mayor!": "Un nouveau Hamlet a été fondé sur des terres inédites. Bonne planification, Maire !",
+  "Close options": "Fermer les options",
+  "Choose the language, music and sound effects. Language and audio settings are saved on this device; your city still resets when you refresh.": "Choisissez la langue, la musique et les effets sonores. Les réglages de langue et d’audio sont enregistrés sur cet appareil ; votre ville se réinitialise toujours au rechargement.",
+  "Your city is not saved; refreshing starts the seeded town. Only these preferences are remembered.": "Votre ville n’est pas sauvegardée ; recharger la page relance la ville de départ. Seules ces préférences sont mémorisées.",
+  "Tip: right-drag to pan, scroll to zoom, and pick a tool with keys 1–7.": "Astuce : glissez avec le bouton droit pour déplacer la carte, la molette pour zoomer et les touches 1 à 7 pour choisir un outil.",
+  "Welcome to Hamlet! Paint roads and zones beside them, and watch your little town grow.": "Bienvenue à Hamlet ! Tracez des rues et des zones à côté, puis regardez votre petite ville grandir."
+};
+function tr(key, params) {
+  const s = currentLang === 'fr' && Object.prototype.hasOwnProperty.call(FR, key) ? FR[key] : key;
+  if (!params) return s;
+  return s.replace(/\{(\w+)\}/g, (m, k) => params[k] == null ? m : String(params[k]));
+}
+function trCount(n, one, many, params) {
+  const singular = currentLang === 'fr' ? Math.abs(n) <= 1 : Math.abs(n) === 1;
+  return tr(singular ? one : many, Object.assign({ n }, params || {}));
+}
+const LOCALES = { en: 'en-US', fr: 'fr-FR' };
+function nf(n, opts) { return Number(n).toLocaleString(LOCALES[currentLang], opts); }
+function nfInt(n) { return nf(n, { maximumFractionDigits: 0 }); }
+function percent(n) { const s = nf(n); return currentLang === 'fr' ? s + '\u00a0%' : s + '%'; }
+function money(n) { const s = nfInt(Math.round(Math.abs(n))); return currentLang === 'fr' ? s + '\u00a0$' : '$' + s; }
 function signedMoney(n) { return (n >= 0 ? '+' : '-') + money(n); }
-function fmtK(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
+function fmtK(n) { return n >= 1000 ? nf(n / 1000, { maximumFractionDigits: n >= 10000 ? 0 : 1 }) + 'k' : String(n); }
 
 const _hexCache = new Map();
 function hexRgb(hex) {
@@ -1386,65 +1868,82 @@ function apportion(weights, total) {
 /* ═══════════════════════ 2. Game data ═══════════════════════ */
 const TOOLS = {
   inspect: {
-    name: 'Inspect', key: '1', cost: 0, color: '#2e6555', dark: '#1f4a3d', tip: 'Click any tile for details',
+    nameKey: 'Inspect', key: '1', cost: 0, color: '#2e6555', dark: '#1f4a3d', tipKey: 'Click any tile for details',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.1"/><path d="m15.3 15.3 4.5 4.5"/><path d="M8.6 10.6a2 2 0 0 1 2-2"/></svg>'
   },
   road: {
-    name: 'Road', key: '2', cost: 20, color: '#5a6970', dark: '#434f56', tip: 'Streets unlock growth',
+    nameKey: 'Road', key: '2', cost: 20, color: '#5a6970', dark: '#434f56', tipKey: 'Streets unlock growth',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 20.5 9.2 3.5M17.4 20.5 14.8 3.5"/><path d="M12 5.2v2.6M12 10.4v2.6M12 15.6v2.6"/></svg>'
   },
   R: {
-    name: 'Residential zone', key: '3', cost: 10, color: '#3f9f65', dark: '#2f8150', tip: 'Homes for citizens',
+    nameKey: 'Residential zone', key: '3', cost: 10, color: '#3f9f65', dark: '#2f8150', tipKey: 'Homes for citizens',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 11.7 12 4.4l8.6 7.3"/><path d="M5.8 10.2v9.4h12.4v-9.4"/><path d="M10 19.6v-5.2h4v5.2"/></svg>'
   },
   C: {
-    name: 'Commercial zone', key: '4', cost: 10, color: '#3f86c9', dark: '#2e6da9', tip: 'Shops, offices and jobs',
+    nameKey: 'Commercial zone', key: '4', cost: 10, color: '#3f86c9', dark: '#2e6da9', tipKey: 'Shops, offices and jobs',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6 5.6 4.2h12.8L20 9.6"/><path d="M5 9.6v10.1h14V9.6"/><path d="M4.2 9.6c.3 1.2 1.2 1.9 2.3 1.9s2-.7 2.3-1.9c.3 1.2 1.2 1.9 2.3 1.9s2-.7 2.3-1.9c.3 1.2 1.2 1.9 2.3 1.9s2-.7 2.3-1.9"/><path d="M8.2 19.7v-4.6h3.6v4.6M14.6 15.4h2.4v2.3h-2.4z"/></svg>'
   },
   I: {
-    name: 'Industrial zone', key: '5', cost: 10, color: '#df9f35', dark: '#b97f22', tip: 'Factories and workshops',
+    nameKey: 'Industrial zone', key: '5', cost: 10, color: '#df9f35', dark: '#b97f22', tipKey: 'Factories and workshops',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 20V10.8l4.8 2.8v-2.8l4.8 2.8v-2.8l4.8 2.8V20z"/><path d="M15.5 10.7V4.1h2.7v6.6"/><path d="M6.8 16.2h2.4M11.4 16.2h2.4"/><path d="M17.4 2.6c.2-.6 1.1-.6 1.3 0"/></svg>'
   },
   park: {
-    name: 'Park', key: '6', cost: 55, color: '#3d8d59', dark: '#2d7246', tip: 'Happiness & land value',
+    nameKey: 'Park', key: '6', cost: 55, color: '#3d8d59', dark: '#2d7246', tipKey: 'Happiness & land value',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.6v-6.2"/><path d="M12 14.4c-3.1 0-5.4-2.1-5.4-4.9A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 5.4 4.5c0 2.8-2.3 4.9-5.4 4.9Z"/><path d="M9.4 8.6c.5-.9 1.3-1.5 2.3-1.7"/><path d="M8.8 19.8c1-1.1 2.2-1.5 3.2-1.2 1.1-.3 2.2.1 3.2 1.2"/></svg>'
   },
   bulldoze: {
-    name: 'Bulldoze', key: '7', cost: 4, color: '#cd6446', dark: '#a84c33', tip: 'Clear a tile',
+    nameKey: 'Bulldoze', key: '7', cost: 4, color: '#cd6446', dark: '#a84c33', tipKey: 'Clear a tile',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.7h17.6v-2.9h-4.3l-1.4-4.5H9.1l-1.3 4.5H3.2z"/><circle cx="7.2" cy="18.7" r="2.1"/><circle cx="16.8" cy="18.7" r="2.1"/><path d="M15.2 11.3V7.1h2.2l1.9 4.2M5 16.1h4.2"/></svg>'
   }
 };
 
+for (const tool of Object.values(TOOLS)) {
+  Object.defineProperty(tool, 'name', { get() { return tr(this.nameKey); }, enumerable: true });
+  Object.defineProperty(tool, 'tip', { get() { return tr(this.tipKey); }, enumerable: true });
+}
+
 const ZONES = {
   R: {
-    name: 'Residential', color: '#3f9f65', bright: '#7bcb94', caps: [0, 6, 16, 34],
-    levelNames: ['', 'Cottages', 'Apartments', 'High-rise'],
-    blurb: 'Homes for citizens. Needs a street, jobs and steady demand.'
+    nameKey: 'Residential', color: '#3f9f65', bright: '#7bcb94', caps: [0, 6, 16, 34],
+    levelKeys: ['', 'Cottages', 'Apartments', 'High-rise'],
+    blurbKey: 'Homes for citizens. Needs a street, jobs and steady demand.',
+    get name() { return tr(this.nameKey); },
+    get levelNames() { return this.levelKeys.map(k => k ? tr(k) : ''); },
+    get blurb() { return tr(this.blurbKey); }
   },
   C: {
-    name: 'Commercial', color: '#3f86c9', bright: '#86bfee', caps: [0, 6, 14, 28],
-    levelNames: ['', 'Corner shop', 'Office block', 'Glass tower'],
-    blurb: 'Shops and offices that employ citizens and pay taxes.'
+    nameKey: 'Commercial', color: '#3f86c9', bright: '#86bfee', caps: [0, 6, 14, 28],
+    levelKeys: ['', 'Corner shop', 'Office block', 'Glass tower'],
+    blurbKey: 'Shops and offices that employ citizens and pay taxes.',
+    get name() { return tr(this.nameKey); },
+    get levelNames() { return this.levelKeys.map(k => k ? tr(k) : ''); },
+    get blurb() { return tr(this.blurbKey); }
   },
   I: {
-    name: 'Industrial', color: '#df9f35', bright: '#f5c86b', caps: [0, 8, 16, 28],
-    levelNames: ['', 'Workshop', 'Factory', 'Industrial works'],
-    blurb: 'Workshops and factories. Plenty of jobs, a little pollution.'
+    nameKey: 'Industrial', color: '#df9f35', bright: '#f5c86b', caps: [0, 8, 16, 28],
+    levelKeys: ['', 'Workshop', 'Factory', 'Industrial works'],
+    blurbKey: 'Workshops and factories. Plenty of jobs, a little pollution.',
+    get name() { return tr(this.nameKey); },
+    get levelNames() { return this.levelKeys.map(k => k ? tr(k) : ''); },
+    get blurb() { return tr(this.blurbKey); }
   }
 };
 const capOf = b => ZONES[b.zone].caps[b.level] || 0;
 
 const TIERS = [
-  { name: 'Outpost', pop: 0, icon: '🌱' },
-  { name: 'Settlement', pop: 50, icon: '🏡' },
-  { name: 'Village', pop: 160, icon: '🏘️' },
-  { name: 'Town', pop: 350, icon: '🏙️' },
-  { name: 'City', pop: 750, icon: '🌆' },
-  { name: 'Metropolis', pop: 1400, icon: '🌃' }
+  { nameKey: 'Outpost', pop: 0, icon: '🌱' },
+  { nameKey: 'Settlement', pop: 50, icon: '🏡' },
+  { nameKey: 'Village', pop: 160, icon: '🏘️' },
+  { nameKey: 'Town', pop: 350, icon: '🏙️' },
+  { nameKey: 'City', pop: 750, icon: '🌆' },
+  { nameKey: 'Metropolis', pop: 1400, icon: '🌃' }
 ];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-function seasonOf(m) { return (m >= 2 && m <= 4) ? 'Spring' : (m >= 5 && m <= 7) ? 'Summer' : (m >= 8 && m <= 10) ? 'Autumn' : 'Winter'; }
+for (const tier of TIERS) Object.defineProperty(tier, 'name', { get() { return tr(this.nameKey); }, enumerable: true });
+const MONTH_KEYS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_FULL_KEYS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function monthShort(i) { return tr(MONTH_KEYS[((i % 12) + 12) % 12]); }
+function monthFull(i) { return tr(MONTH_FULL_KEYS[((i % 12) + 12) % 12]); }
+function seasonOf(m) { return tr((m >= 2 && m <= 4) ? 'Spring' : (m >= 5 && m <= 7) ? 'Summer' : (m >= 8 && m <= 10) ? 'Autumn' : 'Winter'); }
 
 const C = {
   shadow: 'rgba(16, 44, 36, 0.18)',
@@ -1670,8 +2169,8 @@ function resetGame(seed) {
   state.tierIndex = 0;
   checkMilestones(true);
   syncCars(true);
-  pushNews('Tip: right-drag to pan, scroll to zoom, and pick a tool with keys 1–7.', false);
-  pushNews('Welcome to Hamlet! Paint roads and zones beside them, and watch your little town grow.', false);
+  pushNews('Tip: right-drag to pan, scroll to zoom, and pick a tool with keys 1–7.', null, false);
+  pushNews('Welcome to Hamlet! Paint roads and zones beside them, and watch your little town grow.', null, false);
   closeModal();
   hideInspector();
   setTool('inspect', true);
@@ -1847,7 +2346,7 @@ function growCity() {
         d.seed = (Math.imul(d.seed, 1664525) + 1013904223) >>> 0;
         d.upgraded = S.dayCount;
         result.upgraded++; result.changed = true;
-        addFloater(x, y, 'Upgraded!', 'up');
+        addFloater(x, y, 'Upgraded!', 'up', true);
       }
     }
   }
@@ -1873,12 +2372,21 @@ function settleMonth(closed) {
   if (S.history.length > 6) S.history.pop();
   flashStat('statMoney', b.net >= 0 ? 'good' : 'bad');
   pulseEl(dom.btnBudget, 'pulse-good');
-  pushNews(`The ${MONTHS_FULL[closed.month]} ledger closed at ${signedMoney(b.net)} — revenue ${money(b.revenue)}, expenses ${money(b.expenses)}.`);
+  const closedMonth = monthFull(closed.month);
+  pushNews('The {month} ledger closed at {net} — revenue {revenue}, expenses {expenses}.', {
+    month: closedMonth, net: signedMoney(b.net), revenue: money(b.revenue), expenses: money(b.expenses)
+  });
+  playSfx('ledger');
   if (!S.flags.firstLedger) {
     S.flags.firstLedger = true;
-    showToast({ icon: '🧾', tone: b.net >= 0 ? 'good' : 'bad', title: `${MONTHS_FULL[closed.month]} ledger closed`, text: `Revenue ${money(b.revenue)} − expenses ${money(b.expenses)} = ${signedMoney(b.net)} added to the treasury.` });
+    showToast({
+      icon: '🧾', tone: b.net >= 0 ? 'good' : 'bad',
+      titleKey: '{month} ledger closed', titleParams: { month: closedMonth },
+      textKey: 'Revenue {revenue} − expenses {expenses} = {net} added to the treasury.',
+      textParams: { revenue: money(b.revenue), expenses: money(b.expenses), net: signedMoney(b.net) }
+    });
   }
-  if (S.money < 0) pushNews(`Treasury watch: Hamlet is ${money(S.money)} in the red. Consider trimming costs or adjusting taxes.`);
+  if (S.money < 0) pushNews('Treasury watch: Hamlet is {amount} in the red. Consider trimming costs or adjusting taxes.', { amount: money(S.money) });
 }
 
 function advanceCalendar(S) {
@@ -1908,11 +2416,13 @@ function simulateDay() {
       if (!S.flags.firstGrowth) {
         S.flags.firstGrowth = true;
         const z = gr.made.R ? 'R' : gr.made.C ? 'C' : 'I';
-        pushNews(`Ground has broken on a new ${ZONES[z].levelNames[1].toLowerCase().replace(/s$/, '')}! More are sure to follow.`);
+        const wordKey = z === 'R' ? 'cottage' : z === 'C' ? 'corner shop' : 'workshop';
+        pushNews('Ground has broken on a new {building}! More are sure to follow.', { building: tr(wordKey) });
       }
     }
     if (gr.upgraded > 0) {
       S.upgraded += gr.upgraded;
+      playSfx('upgrade');
       if (!S.flags.firstUpgrade) {
         S.flags.firstUpgrade = true;
         pushNews('A neighbourhood building just grew taller — strong demand and high land value are paying off.');
@@ -1948,26 +2458,34 @@ function checkMilestones(silent) {
     S.money += grant;
     flashStat('statMoney', 'good');
     launchConfetti(150);
-    showToast({ icon: tier.icon, tone: 'gold', title: `Hamlet is now a ${tier.name}!`, text: `Population reached ${tier.pop.toLocaleString('en-US')}. The region sent a ${money(grant)} development grant.` });
-    pushNews(`Milestone: Hamlet officially becomes a ${tier.name} (${tier.pop}+ citizens)!`);
+    showToast({
+      icon: tier.icon, tone: 'gold',
+      titleKey: 'Hamlet is now a {tier}!', titleParams: { tier: tier.name },
+      textKey: 'Population reached {pop}. The region sent a {grant} development grant.',
+      textParams: { pop: nfInt(tier.pop), grant: money(grant) }
+    });
+    pushNews('Milestone: Hamlet officially becomes a {tier} ({pop}+ citizens)!', { tier: tier.name, pop: nfInt(tier.pop) });
   }
+  playSfx('tier');
   syncHUD(true);
 }
 
 function getAdvice() {
   const S = state, s = S.stats;
-  if (!s) return 'Welcome, Mayor! Paint roads and zones beside them to grow your town.';
-  if (S.dayCount < 3 && !S.flags.firstRoad && s.waitingZones === 0) return 'Welcome, Mayor! Pick <b>Road</b> (key 2) and drag along the grass to extend Main Street.';
-  if (s.waitingZones > 0) return `You have <b>${s.waitingZones} zoned ${s.waitingZones === 1 ? 'parcel' : 'parcels'}</b> with no street beside them. Add a road so builders can reach them.`;
-  if (s.roads === 0) return 'Every town needs a street. Paint a <b>road</b> first, then zone the land beside it.';
-  if (S.money < 150) return 'The treasury is looking thin. Open <b>Budget</b> to adjust taxes, or hold off on new spending for a bit.';
-  if (s.unemployment > 0.08) return `Unemployment is <b>${Math.round(s.unemployment * 100)}%</b>. Paint blue commercial or amber industrial zones to create jobs.`;
-  if (s.demand.c > 68) return 'Shops are in high demand! Paint <b>blue commercial zones</b> along a street to turn all those customers into jobs.';
-  if (s.demand.r > 60) return 'Word is out about Hamlet — residents are lining up. Zone more <b>green residential land</b> beside a road.';
-  if (s.demand.i > 62) return 'Businesses need more room. Zone <b>amber industrial land</b> — just keep factories away from homes.';
-  if (s.resVacancy > 0.22 && s.pop > 40) return 'Some homes are sitting empty. Grow <b>jobs</b> with shops or workshops so residents can move in.';
-  if (s.pop > 130 && s.parkScore < 9.5) return 'Green space is stretched thin. Add a <b>park</b> to lift happiness and nearby land value.';
-  if (S.taxRate >= 12) return `At <b>${S.taxRate}%</b>, taxes are on the steep side. Lowering them a little could brighten the mood and spark growth.`;
+  if (!s) return tr('Welcome, Mayor! Paint roads and zones beside them to grow your town.');
+  if (S.dayCount < 3 && !S.flags.firstRoad && s.waitingZones === 0) return tr('Welcome, Mayor! Pick <b>Road</b> (key 2) and drag along the grass to extend Main Street.');
+  if (s.waitingZones > 0) return trCount(s.waitingZones,
+    'You have <b>{n} zoned parcel</b> with no street beside it. Add a road so builders can reach it.',
+    'You have <b>{n} zoned parcels</b> with no street beside them. Add a road so builders can reach them.');
+  if (s.roads === 0) return tr('Every town needs a street. Paint a <b>road</b> first, then zone the land beside it.');
+  if (S.money < 150) return tr('The treasury is looking thin. Open <b>Budget</b> to adjust taxes, or hold off on new spending for a bit.');
+  if (s.unemployment > 0.08) return tr('Unemployment is <b>{pct}</b>. Paint blue commercial or amber industrial zones to create jobs.', { pct: percent(Math.round(s.unemployment * 100)) });
+  if (s.demand.c > 68) return tr('Shops are in high demand! Paint <b>blue commercial zones</b> along a street to turn all those customers into jobs.');
+  if (s.demand.r > 60) return tr('Word is out about Hamlet — residents are lining up. Zone more <b>green residential land</b> beside a road.');
+  if (s.demand.i > 62) return tr('Businesses need more room. Zone <b>amber industrial land</b> — just keep factories away from homes.');
+  if (s.resVacancy > 0.22 && s.pop > 40) return tr('Some homes are sitting empty. Grow <b>jobs</b> with shops or workshops so residents can move in.');
+  if (s.pop > 130 && s.parkScore < 9.5) return tr('Green space is stretched thin. Add a <b>park</b> to lift happiness and nearby land value.');
+  if (S.taxRate >= 12) return tr('At <b>{rate}</b>, taxes are on the steep side. Lowering them a little could brighten the mood and spark growth.', { rate: percent(S.taxRate) });
   const tips = [
     'Buildings upgrade to taller, denser versions when demand is strong and <b>land value</b> is high. Parks help!',
     'Keep an eye on the <b>RCI bars</b> — they show where the city wants to grow next.',
@@ -1975,7 +2493,7 @@ function getAdvice() {
     'Factories create valuable jobs, but their pollution lowers nearby land value. Parks make great buffers.',
     'You can pan with <b>right-drag</b> or <b>WASD</b>, zoom with the scroll wheel, and pause with <b>Space</b>.'
   ];
-  return tips[Math.floor(S.dayCount / 7 + S.tipIndex) % tips.length];
+  return tr(tips[Math.floor(S.dayCount / 7 + S.tipIndex) % tips.length]);
 }
 
 function maybeAutoNews() {
@@ -1983,13 +2501,18 @@ function maybeAutoNews() {
   if (S.dayCount === 0 || S.dayCount % 9 !== 0) return;
   S.tipIndex++;
   const s = S.stats;
-  let msg;
-  if (s.waitingZones > 0) msg = `Planning desk: ${s.waitingZones} zoned ${s.waitingZones === 1 ? 'parcel is' : 'parcels are'} still waiting for a street connection.`;
-  else if (s.unemployment > 0.1) msg = `Help wanted: unemployment sits at ${Math.round(s.unemployment * 100)}% as job seekers outnumber open positions.`;
-  else if (s.demand.c > 75) msg = 'Retailers report brisk business and are scouting for new locations in Hamlet.';
-  else if (s.demand.r > 65) msg = 'Homebuilders say demand for housing is outpacing supply.';
-  else if (s.happy < 48) msg = 'Letters to the editor: citizens hope for lower taxes and a little more green space.';
-  else if (s.happy >= 82) msg = 'Hamlet ranks among the happiest small towns in the region.';
+  let key, params;
+  if (s.waitingZones > 0) {
+    key = s.waitingZones === 1
+      ? 'Planning desk: {n} zoned parcel is still waiting for a street connection.'
+      : 'Planning desk: {n} zoned parcels are still waiting for a street connection.';
+    params = { n: s.waitingZones };
+  }
+  else if (s.unemployment > 0.1) { key = 'Help wanted: unemployment sits at {pct} as job seekers outnumber open positions.'; params = { pct: percent(Math.round(s.unemployment * 100)) }; }
+  else if (s.demand.c > 75) key = 'Retailers report brisk business and are scouting for new locations in Hamlet.';
+  else if (s.demand.r > 65) key = 'Homebuilders say demand for housing is outpacing supply.';
+  else if (s.happy < 48) key = 'Letters to the editor: citizens hope for lower taxes and a little more green space.';
+  else if (s.happy >= 82) key = 'Hamlet ranks among the happiest small towns in the region.';
   else {
     const flavor = [
       'Clear skies and a gentle breeze — perfect weather for a stroll through town.',
@@ -1999,9 +2522,9 @@ function maybeAutoNews() {
       'Gardeners along Cross Street say the flower beds have never looked better.',
       'The library’s jigsaw puzzle club is looking for a few more members.'
     ];
-    msg = flavor[Math.floor(S.dayCount / 9) % flavor.length];
+    key = flavor[Math.floor(S.dayCount / 9) % flavor.length];
   }
-  pushNews(msg);
+  pushNews(key, params);
 }
 
 /* ═══════════════════════ 5. Camera & drawing utilities ═══════════════════════ */
@@ -3502,10 +4025,11 @@ function renderScene(ctx, vw, vh, time, dpr) {
       const y = p[1] - 26 * easeOut(t);
       const alpha = 1 - Math.pow(t, 2.4);
       const col = f.kind === 'up' ? '#c2f6cf' : f.kind === 'grant' ? '#ffe08a' : f.kind === 'bad' ? '#ffb39f' : f.kind === 'good' ? '#bff3cd' : '#fff8e6';
+      const txt = f.isKey ? tr(f.text) : f.text;
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = 'rgba(10, 34, 27, 0.82)'; ctx.lineWidth = 3.6;
-      ctx.strokeText(f.text, p[0], y);
-      ctx.fillStyle = col; ctx.fillText(f.text, p[0], y);
+      ctx.strokeText(txt, p[0], y);
+      ctx.fillStyle = col; ctx.fillText(txt, p[0], y);
     }
     ctx.restore();
   }
@@ -3533,7 +4057,7 @@ let cv = null, ctx = null, dpr = 1, vw = 0, vh = 0;
 let lastWarnAt = -9999;
 
 function cacheDom() {
-  const ids = ['game', 'topbar', 'toolbar', 'demandCard', 'goalsCard', 'inspector', 'zoomControls', 'ticker', 'tickerText', 'toasts', 'hoverTip', 'modalRoot', 'statMoney', 'statPop', 'statJobs', 'statHappy', 'moneyVal', 'popVal', 'jobsVal', 'happyVal', 'dateVal', 'seasonVal', 'btnPause', 'btnBudget', 'btnHelp', 'btnNew', 'barR', 'barC', 'barI', 'rciR', 'rciC', 'rciI', 'tierChip', 'tierIcon', 'tierName', 'tierNext', 'tierBar', 'tierProgress', 'tierPct', 'adviceText', 'zoomIn', 'zoomOut', 'zoomCenter'];
+  const ids = ['game', 'topbar', 'toolbar', 'demandCard', 'goalsCard', 'inspector', 'zoomControls', 'ticker', 'tickerText', 'toasts', 'hoverTip', 'modalRoot', 'statMoney', 'statPop', 'statJobs', 'statHappy', 'moneyVal', 'popVal', 'jobsVal', 'happyVal', 'dateVal', 'seasonVal', 'btnPause', 'btnBudget', 'btnMute', 'btnHelp', 'btnOptions', 'btnNew', 'barR', 'barC', 'barI', 'rciR', 'rciC', 'rciI', 'tierChip', 'tierIcon', 'tierName', 'tierNext', 'tierBar', 'tierProgress', 'tierPct', 'adviceText', 'zoomIn', 'zoomOut', 'zoomCenter'];
   for (const id of ids) dom[id] = document.getElementById(id);
   dom.speedBtns = Array.from(document.querySelectorAll('.t-btn.speed'));
   cv = dom.game; ctx = cv.getContext('2d');
@@ -3544,21 +4068,29 @@ function buildToolbar() {
   let html = '';
   for (const [id, t] of Object.entries(TOOLS)) {
     if (id === 'bulldoze') html += '<div class="tool-sep"></div>';
-    html += `<button class="tool" data-tool="${id}" style="--c:${t.color};--c-dark:${t.dark}" aria-label="${t.name}" aria-pressed="false" title="">${t.icon}<kbd>${t.key}</kbd><span class="tip"><b>${t.name}</b><em>${t.cost ? '$' + t.cost : 'Free'}</em></span></button>`;
+    const name = tr(t.nameKey);
+    const cost = t.cost ? money(t.cost) : tr('Free');
+    html += `<button class="tool" data-tool="${id}" style="--c:${t.color};--c-dark:${t.dark}" aria-label="${name}" aria-pressed="false" title="">${t.icon}<kbd>${t.key}</kbd><span class="tip"><b>${name}</b><em>${cost}</em></span></button>`;
   }
   dom.toolbar.innerHTML = html;
   dom.toolbar.querySelectorAll('.tool').forEach(btn => btn.addEventListener('click', () => { if (modalMode) return; setTool(btn.dataset.tool); }));
+  syncToolButtons();
+}
+
+function syncToolButtons() {
+  const id = state && state.tool;
+  document.querySelectorAll('.tool').forEach(b => {
+    const on = b.dataset.tool === id;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 }
 
 function setTool(id, silent) {
   if (!TOOLS[id] || !state) return;
   state.tool = id;
   if (stroke) endStroke();
-  document.querySelectorAll('.tool').forEach(b => {
-    const on = b.dataset.tool === id;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+  syncToolButtons();
   if (id !== 'inspect' && inspectorOpen) hideInspector();
   if (id !== 'inspect') hoverTipHide();
   updateCursor();
@@ -3602,16 +4134,16 @@ function syncHUD(force) {
   const S = state, st = S.stats;
   setText(dom.moneyVal, (S.money < 0 ? '-' : '') + money(S.money));
   dom.statMoney.classList.toggle('negative', S.money < 0);
-  setText(dom.popVal, st.pop.toLocaleString('en-US'));
+  setText(dom.popVal, nfInt(st.pop));
   setText(dom.jobsVal, `${st.jobs} / ${st.jobCap}`);
-  setText(dom.happyVal, `${st.happy}%`);
+  setText(dom.happyVal, percent(st.happy));
   dom.barR.style.height = Math.max(2, st.demand.r) + '%';
   dom.barC.style.height = Math.max(2, st.demand.c) + '%';
   dom.barI.style.height = Math.max(2, st.demand.i) + '%';
-  dom.rciR.title = `Residential demand: ${st.demand.r}%`;
-  dom.rciC.title = `Commercial demand: ${st.demand.c}%`;
-  dom.rciI.title = `Industrial demand: ${st.demand.i}%`;
-  setText(dom.dateVal, `${MONTHS[S.month]} ${S.day} · Year ${S.year}`);
+  dom.rciR.title = tr('Residential demand: {pct}', { pct: percent(st.demand.r) });
+  dom.rciC.title = tr('Commercial demand: {pct}', { pct: percent(st.demand.c) });
+  dom.rciI.title = tr('Industrial demand: {pct}', { pct: percent(st.demand.i) });
+  setText(dom.dateVal, tr('{month} {day} · Year {year}', { month: monthShort(S.month), day: S.day, year: S.year }));
   setText(dom.seasonVal, seasonOf(S.month));
   updateTimeUI();
   // Milestone card
@@ -3622,16 +4154,16 @@ function syncHUD(force) {
     const span = next.pop - tier.pop;
     const prog = clamp((st.pop - tier.pop) / span, 0, 1);
     dom.tierBar.style.width = (prog * 100).toFixed(1) + '%';
-    setText(dom.tierNext, `Next: ${next.name} at ${next.pop.toLocaleString('en-US')} citizens`);
-    setText(dom.tierProgress, `${st.pop.toLocaleString('en-US')} / ${next.pop.toLocaleString('en-US')} citizens`);
-    setText(dom.tierPct, Math.round(prog * 100) + '%');
-    setText(dom.tierChip, `${Math.max(0, next.pop - st.pop).toLocaleString('en-US')} to go`);
+    setText(dom.tierNext, tr('Next: {tier} at {count} citizens', { tier: next.name, count: nfInt(next.pop) }));
+    setText(dom.tierProgress, tr('{pop} / {target} citizens', { pop: nfInt(st.pop), target: nfInt(next.pop) }));
+    setText(dom.tierPct, percent(Math.round(prog * 100)));
+    setText(dom.tierChip, tr('{count} to go', { count: nfInt(Math.max(0, next.pop - st.pop)) }));
   } else {
     dom.tierBar.style.width = '100%';
-    setText(dom.tierNext, 'Top tier reached — Hamlet is thriving!');
-    setText(dom.tierProgress, `${st.pop.toLocaleString('en-US')} citizens`);
-    setText(dom.tierPct, '100%');
-    setText(dom.tierChip, 'Top tier');
+    setText(dom.tierNext, tr('Top tier reached — Hamlet is thriving!'));
+    setText(dom.tierProgress, tr('{count} citizens', { count: nfInt(st.pop) }));
+    setText(dom.tierPct, percent(100));
+    setText(dom.tierChip, tr('Top tier'));
   }
   const adv = getAdvice();
   if (dom.adviceText._html !== adv) { dom.adviceText._html = adv; dom.adviceText.innerHTML = adv; }
@@ -3642,7 +4174,7 @@ function syncHUD(force) {
 function updateTimeUI() {
   if (!state || !dom.btnPause) return;
   dom.btnPause.classList.toggle('active', state.paused);
-  dom.btnPause.title = state.paused ? 'Resume (Space)' : 'Pause (Space)';
+  dom.btnPause.title = state.paused ? tr('Resume (Space)') : tr('Pause (Space)');
   for (const b of dom.speedBtns) b.classList.toggle('active', !state.paused && +b.dataset.speed === state.speed);
 }
 function togglePause() {
@@ -3657,10 +4189,16 @@ function setSpeed(n) {
 }
 
 /* ── Ticker ── */
-function pushNews(text, show) {
-  if (!text) return;
-  if (newsFeed[0] === text) return;
-  newsFeed.unshift(text);
+function newsText(entry) {
+  return entry ? tr(entry.key, entry.params) : '';
+}
+function pushNews(key, params, show) {
+  if (!key) return;
+  if (params === true || params === false) { show = params; params = undefined; }
+  const entry = { key, params: params || null };
+  const prev = newsFeed[0];
+  if (prev && prev.key === entry.key && JSON.stringify(prev.params) === JSON.stringify(entry.params)) return;
+  newsFeed.unshift(entry);
   if (newsFeed.length > 7) newsFeed.length = 7;
   if (show !== false) {
     newsIdx = 0; newsTimer = 0;
@@ -3670,7 +4208,7 @@ function pushNews(text, show) {
 function updateTickerText(instant) {
   if (!dom.tickerText) return;
   clearTimeout(tickerTimeout);
-  const txt = newsFeed.length ? newsFeed[newsIdx % newsFeed.length] : '';
+  const txt = newsFeed.length ? newsText(newsFeed[newsIdx % newsFeed.length]) : '';
   if (instant) { dom.tickerText.textContent = txt; dom.tickerText.classList.remove('swap'); return; }
   dom.tickerText.classList.add('swap');
   tickerTimeout = setTimeout(() => {
@@ -3685,28 +4223,54 @@ function rotateTicker() {
 }
 
 /* ── Toasts, floaters & confetti ── */
+const activeToasts = new Map();
+function toastParts(entry) {
+  return {
+    title: entry.titleKey ? tr(entry.titleKey, entry.titleParams) : (entry.titleRaw || ''),
+    text: entry.textKey ? tr(entry.textKey, entry.textParams) : (entry.textRaw || '')
+  };
+}
+function refreshToastLanguage() {
+  for (const item of activeToasts.values()) {
+    const parts = toastParts(item.entry);
+    item.titleEl.textContent = parts.title;
+    item.textEl.textContent = parts.text;
+  }
+}
 function showToast(o) {
   if (!dom.toasts) return;
-  while (dom.toasts.children.length >= 3) dom.toasts.removeChild(dom.toasts.firstChild);
+  while (dom.toasts.children.length >= 3) {
+    const first = dom.toasts.firstChild;
+    activeToasts.delete(first);
+    dom.toasts.removeChild(first);
+  }
   const el = document.createElement('div');
   el.className = 'toast ' + (o.tone || '');
   const ico = document.createElement('span'); ico.className = 'toast-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = o.icon || '✨';
   const txt = document.createElement('div'); txt.className = 'toast-text';
-  const b = document.createElement('b'); b.textContent = o.title || '';
-  const sp = document.createElement('span'); sp.textContent = o.text || '';
+  const b = document.createElement('b');
+  const sp = document.createElement('span');
   txt.appendChild(b); txt.appendChild(sp); el.appendChild(ico); el.appendChild(txt);
   dom.toasts.appendChild(el);
+  const entry = {
+    titleRaw: o.title, textRaw: o.text,
+    titleKey: o.titleKey, titleParams: o.titleParams,
+    textKey: o.textKey, textParams: o.textParams
+  };
+  const parts = toastParts(entry);
+  b.textContent = parts.title; sp.textContent = parts.text;
+  activeToasts.set(el, { titleEl: b, textEl: sp, entry });
   const id = ++toastId;
   setTimeout(() => {
     if (!el.parentNode) return;
     el.classList.add('leaving');
-    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); activeToasts.delete(el); }, 300);
   }, 5200);
   return id;
 }
-function addFloater(x, y, text, kind) {
+function addFloater(x, y, text, kind, isKey) {
   const w = tileWorld(x, y);
-  floaters.push({ x: w.x, y: w.y, text, kind: kind || 'cost', life: 0, max: 1.25 });
+  floaters.push({ x: w.x, y: w.y, text, kind: kind || 'cost', isKey: !!isKey, life: 0, max: 1.25 });
   if (floaters.length > 36) floaters.shift();
 }
 function launchConfetti(n) {
@@ -3736,26 +4300,26 @@ function hoverTipHide() { if (dom.hoverTip) dom.hoverTip.classList.add('hidden')
 function tileSummary(x, y) {
   const t = getTile(x, y);
   if (!t) return null;
-  if (t.ground === 'water') return { title: 'Bay water', hint: "Can't build here", color: '#55b4cf' };
+  if (t.ground === 'water') return { title: tr('Bay water'), hint: tr("Can't build here"), color: '#55b4cf' };
   const d = t.dev;
   if (!d) {
     const treed = t.deco.some(e => e.type === 'oak' || e.type === 'pine');
-    if (t.ground === 'sand') return { title: 'Sandy shore', hint: 'Buildable land', color: '#e2cc97' };
-    return { title: treed ? 'Wooded meadow' : 'Meadow', hint: 'Buildable land', color: '#8bbf68' };
+    if (t.ground === 'sand') return { title: tr('Sandy shore'), hint: tr('Buildable land'), color: '#e2cc97' };
+    return { title: tr(treed ? 'Wooded meadow' : 'Meadow'), hint: tr('Buildable land'), color: '#8bbf68' };
   }
   if (d.kind === 'road') {
     const c = roadConnections(x, y).filter(Boolean).length;
-    return { title: 'Street', hint: c ? `${c} connected side${c === 1 ? '' : 's'}` : 'Dead end', color: '#5b666d' };
+    return { title: tr('Street'), hint: c ? trCount(c, '{n} connected side', '{n} connected sides') : tr('Dead end'), color: '#5b666d' };
   }
   if (d.kind === 'zone') {
     const z = ZONES[d.zone];
-    return { title: `${z.name} zone`, hint: adjacentRoad(x, y) ? `Demand ${state.stats.demand[d.zone.toLowerCase()]}%` : 'Needs a road', color: z.color };
+    return { title: tr(TOOLS[d.zone].nameKey), hint: adjacentRoad(x, y) ? tr('Demand {pct}', { pct: percent(state.stats.demand[d.zone.toLowerCase()]) }) : tr('Needs a road'), color: z.color };
   }
-  if (d.kind === 'park') return { title: 'Park', hint: ['Pocket park', 'Pond garden', 'Fountain plaza'][d.variant % 3], color: '#3d8d59' };
+  if (d.kind === 'park') return { title: tr('Park'), hint: tr(['Pocket park', 'Pond garden', 'Fountain plaza'][d.variant % 3]), color: '#3d8d59' };
   if (d.kind === 'bldg') {
     const z = ZONES[d.zone], cap = capOf(d);
-    const unit = d.zone === 'R' ? 'residents' : 'workers';
-    return { title: z.levelNames[d.level], hint: `${d.noRoad ? 'No road · ' : ''}${d.fill}/${cap} ${unit}`, color: z.color };
+    const unit = tr(d.zone === 'R' ? 'residents' : 'workers');
+    return { title: z.levelNames[d.level], hint: `${d.noRoad ? tr('No road · ') : ''}${d.fill}/${cap} ${unit}`, color: z.color };
   }
   return null;
 }
@@ -3768,9 +4332,10 @@ function updateHoverTipDom() {
     html = `<span class="ht-dot" style="background:${info.color}"></span><b>${info.title}</b><span>${info.hint}</span>`;
   } else {
     const T = TOOLS[state.tool], chk = canApply(state.tool, hover.x, hover.y);
-    if (chk.ok && state.money < chk.cost) html = `<b>${T.name}</b><em>Not enough funds</em>`;
-    else if (chk.ok) html = `<b>${T.name}</b><em>$${chk.cost}</em>`;
-    else html = `<b>${T.name}</b><em>${chk.reason || "Can't build here"}</em>`;
+    const name = tr(T.nameKey);
+    if (chk.ok && state.money < chk.cost) html = `<b>${name}</b><em>${tr('Not enough funds')}</em>`;
+    else if (chk.ok) html = `<b>${name}</b><em>${money(chk.cost)}</em>`;
+    else html = `<b>${name}</b><em>${chk.reason || tr("Can't build here")}</em>`;
   }
   dom.hoverTip.innerHTML = html;
   dom.hoverTip.classList.remove('hidden');
@@ -3782,29 +4347,29 @@ function updateHoverTipDom() {
 
 /* ── Tools: validation & application ── */
 function canApply(tool, x, y) {
-  if (!inBounds(x, y)) return { ok: false, reason: 'Outside the map', cost: 0 };
+  if (!inBounds(x, y)) return { ok: false, reason: tr('Outside the map'), cost: 0 };
   const t = tiles[idx(x, y)];
-  if (t.ground === 'water') return { ok: false, reason: "Can't build on water", cost: 0 };
+  if (t.ground === 'water') return { ok: false, reason: tr("Can't build on water"), cost: 0 };
   const d = t.dev;
   if (tool === 'road') {
-    if (d && d.kind !== 'zone') return { ok: false, reason: d.kind === 'road' ? 'Already a street' : 'Bulldoze this first', cost: TOOLS.road.cost };
+    if (d && d.kind !== 'zone') return { ok: false, reason: tr(d.kind === 'road' ? 'Already a street' : 'Bulldoze this first'), cost: TOOLS.road.cost };
     return { ok: true, cost: TOOLS.road.cost };
   }
   if (tool === 'R' || tool === 'C' || tool === 'I') {
     if (d) {
       if (d.kind === 'zone' && d.zone !== tool) return { ok: true, cost: TOOLS[tool].cost };
-      return { ok: false, reason: d.kind === 'zone' ? `Already zoned ${d.zone}` : 'Bulldoze this first', cost: TOOLS[tool].cost };
+      return { ok: false, reason: d.kind === 'zone' ? tr('Already zoned {zone}', { zone: d.zone }) : tr('Bulldoze this first'), cost: TOOLS[tool].cost };
     }
     return { ok: true, cost: TOOLS[tool].cost };
   }
   if (tool === 'park') {
-    if (d && d.kind !== 'zone') return { ok: false, reason: 'Bulldoze this first', cost: TOOLS.park.cost };
+    if (d && d.kind !== 'zone') return { ok: false, reason: tr('Bulldoze this first'), cost: TOOLS.park.cost };
     return { ok: true, cost: TOOLS.park.cost };
   }
   if (tool === 'bulldoze') {
     if (d) return { ok: true, cost: 4 };
     if (t.deco.length) return { ok: true, cost: 2 };
-    return { ok: false, reason: 'Nothing to clear', cost: 0 };
+    return { ok: false, reason: tr('Nothing to clear'), cost: 0 };
   }
   return { ok: false, reason: '', cost: 0 };
 }
@@ -3815,7 +4380,13 @@ function warnNoFunds(cost) {
   if (now - lastWarnAt < 1600) return;
   lastWarnAt = now;
   pulseEl(dom.statMoney, 'flash-bad');
-  showToast({ icon: '🪙', tone: 'bad', title: 'Not enough funds', text: `That costs ${money(cost || 0)}. Open Budget to adjust taxes, or pause new spending for a moment.` });
+  showToast({
+    icon: '🪙', tone: 'bad',
+    titleKey: 'Not enough funds',
+    textKey: 'That costs {cost}. Open Budget to adjust taxes, or pause new spending for a moment.',
+    textParams: { cost: money(cost || 0) }
+  });
+  playSfx('invalid');
 }
 
 function applyTool(tool, x, y) {
@@ -3828,18 +4399,19 @@ function applyTool(tool, x, y) {
     if (t.dev) {
       t.dev = null; t.deco.length = 0;
       state.money -= 4; state.bulldozed++;
-      addFloater(x, y, '-$4', 'cost');
+      addFloater(x, y, '-' + money(4), 'cost');
       if (!state.flags.firstBulldoze) { state.flags.firstBulldoze = true; }
     } else {
       t.deco.length = 0;
       state.money -= 2;
-      addFloater(x, y, '-$2', 'cost');
+      addFloater(x, y, '-' + money(2), 'cost');
     }
     afterWorldChange();
+    playSfx('bulldoze');
     return true;
   }
   state.money -= chk.cost;
-  addFloater(x, y, `-$${chk.cost}`, 'cost');
+  addFloater(x, y, '-' + money(chk.cost), 'cost');
   t.deco.length = 0;
   if (tool === 'road') {
     t.dev = { kind: 'road' };
@@ -3852,6 +4424,7 @@ function applyTool(tool, x, y) {
     if (!state.flags.firstZone) { state.flags.firstZone = true; pushNews('Land has been zoned! If it touches a street, builders will break ground when demand allows.'); }
   }
   afterWorldChange();
+  playSfx(tool === 'road' ? 'road' : tool === 'park' ? 'park' : 'zone');
   return true;
 }
 
@@ -3899,39 +4472,39 @@ function renderInspector() {
   let bg = '#6f9f62', badge = INSP_ICONS.land, title = '', sub = '', desc = '', rows = '', meter = '', note = '';
   const roadTxt = adjacentRoad(selected.x, selected.y);
   if (t.ground === 'water') {
-    bg = '#4b9fbe'; badge = INSP_ICONS.wave; title = 'Stillwater Bay'; sub = 'Water';
-    desc = 'A calm bay along the shore. Water lifts the value of nearby land, but you can’t build on it.';
-    rows = inspRow('Nearest shore', `${t.wdist} tiles`) + inspRow('Land value bonus', 'up to +7 nearby') + inspRow('Buildable', 'No', 'bad');
+    bg = '#4b9fbe'; badge = INSP_ICONS.wave; title = tr('Stillwater Bay'); sub = tr('Water');
+    desc = tr('A calm bay along the shore. Water lifts the value of nearby land, but you can’t build on it.');
+    rows = inspRow(tr('Nearest shore'), tr('{n} tiles', { n: t.wdist })) + inspRow(tr('Land value bonus'), tr('up to +7 nearby')) + inspRow(tr('Buildable'), tr('No'), 'bad');
   } else if (!d) {
     const treed = t.deco.some(e => e.type === 'oak' || e.type === 'pine');
     if (t.ground === 'sand') {
-      bg = '#c9ab6d'; title = 'Sandy shore'; sub = 'Open land';
-      desc = 'Soft sand at the water’s edge. You can build here, though the ground is a little less valuable than meadow.';
+      bg = '#c9ab6d'; title = tr('Sandy shore'); sub = tr('Open land');
+      desc = tr('Soft sand at the water’s edge. You can build here, though the ground is a little less valuable than meadow.');
     } else {
-      bg = '#6fa85a'; title = treed ? 'Wooded meadow' : 'Meadow'; sub = 'Open land';
-      desc = treed ? 'A leafy patch of meadow. Trees add a touch of land value — building here will clear them.' : 'A quiet patch of open land, ready for a street, a park or a zone.';
+      bg = '#6fa85a'; title = tr(treed ? 'Wooded meadow' : 'Meadow'); sub = tr('Open land');
+      desc = tr(treed ? 'A leafy patch of meadow. Trees add a touch of land value — building here will clear them.' : 'A quiet patch of open land, ready for a street, a park or a zone.');
     }
-    rows = inspRow('Land value', `${t.lv} / 100`) + inspRow('Road access', roadTxt ? 'Connected' : 'No road beside it', roadTxt ? 'good' : '');
-    if (t.deco.length && !roadTxt) note = `<div class="insp-note hint">Streets, zones and parks placed here clear the plants automatically. Bulldozing a tree by itself costs $2.</div>`;
+    rows = inspRow(tr('Land value'), `${t.lv} / 100`) + inspRow(tr('Road access'), roadTxt ? tr('Connected') : tr('No road beside it'), roadTxt ? 'good' : '');
+    if (t.deco.length && !roadTxt) note = `<div class="insp-note hint">${tr('Streets, zones and parks placed here clear the plants automatically. Bulldozing a tree by itself costs {cost}.', { cost: money(2) })}</div>`;
   } else if (d.kind === 'road') {
-    bg = '#5b666d'; badge = INSP_ICONS.road; title = 'Street'; sub = 'Road';
+    bg = '#5b666d'; badge = INSP_ICONS.road; title = tr('Street'); sub = tr('Road');
     const c = roadConnections(selected.x, selected.y).filter(Boolean).length;
-    desc = 'Streets carry traffic and let zones grow. Every building needs a street along at least one side.';
-    rows = inspRow('Connected sides', `${c} of 4`) + inspRow('Land value', `${t.lv} / 100`) + inspRow('Upkeep', '$1.80 / month');
+    desc = tr('Streets carry traffic and let zones grow. Every building needs a street along at least one side.');
+    rows = inspRow(tr('Connected sides'), tr('{n} of 4', { n: c })) + inspRow(tr('Land value'), `${t.lv} / 100`) + inspRow(tr('Upkeep'), tr('$1.80 / month'));
   } else if (d.kind === 'zone') {
     const z = ZONES[d.zone];
-    bg = z.color; badge = d.zone; title = `${z.name} zone`; sub = 'Undeveloped parcel';
+    bg = z.color; badge = d.zone; title = tr(TOOLS[d.zone].nameKey); sub = tr('Undeveloped parcel');
     desc = z.blurb;
     const dem = st.demand[d.zone.toLowerCase()];
-    meter = inspMeter(`${d.zone} demand`, `${dem}%`, dem, z.color);
-    rows = inspRow('Land value', `${t.lv} / 100`) + inspRow('Road access', roadTxt ? 'Connected' : 'Needs a road', roadTxt ? 'good' : 'bad');
-    if (!roadTxt) note = `<div class="insp-note warn">This parcel needs a street on at least one side before it can grow.</div>`;
-    else if (dem <= 24) note = `<div class="insp-note warn">Demand is soft right now. This parcel will develop once its RCI bar rises above 24%.</div>`;
-    else note = `<div class="insp-note ok">Ready to build. New ${z.name.toLowerCase()} buildings will appear here while demand stays up.</div>`;
+    meter = inspMeter(tr('{zone} demand', { zone: d.zone }), percent(dem), dem, z.color);
+    rows = inspRow(tr('Land value'), `${t.lv} / 100`) + inspRow(tr('Road access'), roadTxt ? tr('Connected') : tr('Needs a road'), roadTxt ? 'good' : 'bad');
+    if (!roadTxt) note = `<div class="insp-note warn">${tr('This parcel needs a street on at least one side before it can grow.')}</div>`;
+    else if (dem <= 24) note = `<div class="insp-note warn">${tr('Demand is soft right now. This parcel will develop once its RCI bar rises above 24%.')}</div>`;
+    else note = `<div class="insp-note ok">${tr('Ready to build. New {zone} buildings will appear here while demand stays up.', { zone: tr(z.nameKey.toLowerCase()) })}</div>`;
   } else if (d.kind === 'park') {
-    bg = '#3d8d59'; badge = INSP_ICONS.leaf; title = ['Pocket park', 'Pond garden', 'Fountain plaza'][d.variant % 3]; sub = 'Park';
-    desc = 'A breath of fresh air. Parks make the whole city happier and raise land value within four tiles.';
-    rows = inspRow('Land value here', `${t.lv} / 100`) + inspRow('City happiness bonus', `+${st.parkScore.toFixed(1)}`) + inspRow('Upkeep', '$10 / month');
+    bg = '#3d8d59'; badge = INSP_ICONS.leaf; title = tr(['Pocket park', 'Pond garden', 'Fountain plaza'][d.variant % 3]); sub = tr('Park');
+    desc = tr('A breath of fresh air. Parks make the whole city happier and raise land value within four tiles.');
+    rows = inspRow(tr('Land value here'), `${t.lv} / 100`) + inspRow(tr('City happiness bonus'), `+${nf(st.parkScore, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`) + inspRow(tr('Upkeep'), tr('$10 / month'));
   } else if (d.kind === 'bldg') {
     const z = ZONES[d.zone], cap = capOf(d), ratio = d.fill / cap;
     const names = {
@@ -3939,23 +4512,23 @@ function renderInspector() {
       C: ['', 'A neighbourhood shop with bright windows.', 'A busy office block with shops at street level.', 'A gleaming downtown tower.'],
       I: ['', 'A small workshop with a modest chimney.', 'A busy factory with a tall smokestack.', 'A sprawling industrial works with silos.']
     };
-    bg = z.color; badge = d.zone; title = z.levelNames[d.level]; sub = `${z.name} · Level ${d.level} of 3`; desc = names[d.zone][d.level];
-    meter = inspMeter(d.zone === 'R' ? 'Residents' : 'Workers', `${d.fill} / ${cap}`, ratio * 100, z.color);
+    bg = z.color; badge = d.zone; title = z.levelNames[d.level]; sub = tr('{zone} · Level {level} of 3', { zone: currentLang === 'fr' ? tr(TOOLS[d.zone].nameKey) : z.name, level: d.level }); desc = tr(names[d.zone][d.level]);
+    meter = inspMeter(tr(d.zone === 'R' ? 'Residents' : 'Workers'), `${d.fill} / ${cap}`, ratio * 100, z.color);
     const rate = S.taxRate / 100, tax = d.fill * rate * (d.zone === 'R' ? 32 : d.zone === 'C' ? 44 : 36);
-    rows = inspRow('Land value', `${t.lv} / 100`) + inspRow('Road access', d.noRoad ? 'Cut off' : 'Connected', d.noRoad ? 'bad' : 'good') + inspRow('City tax', `~${money(tax)} / month`);
-    if (d.noRoad) note = `<div class="insp-note warn">Cut off from the street network. Reconnect a road along one side and this building will come back to life.</div>`;
+    rows = inspRow(tr('Land value'), `${t.lv} / 100`) + inspRow(tr('Road access'), d.noRoad ? tr('Cut off') : tr('Connected'), d.noRoad ? 'bad' : 'good') + inspRow(tr('City tax'), tr('~{amount} / month', { amount: money(tax) }));
+    if (d.noRoad) note = `<div class="insp-note warn">${tr('Cut off from the street network. Reconnect a road along one side and this building will come back to life.')}</div>`;
     else if (d.level < 3) {
       const dem = st.demand[d.zone.toLowerCase()], demTh = d.level === 1 ? 46 : 56, lvTh = d.level === 1 ? 36 : 58;
       const ratioOk = d.level === 1 ? ratio >= 0.7 : ratio >= 0.78;
-      if (dem > demTh && t.lv >= lvTh && ratioOk && (d.level === 1 || st.pop >= 100)) note = `<div class="insp-note ok">Prime for an upgrade — strong demand and land value could make this building grow taller soon.</div>`;
-      else note = `<div class="insp-note hint">Can upgrade to ${z.levelNames[d.level + 1]} when ${d.zone} demand is above ${demTh}%, land value is ${lvTh}+ and the building is well occupied.</div>`;
+      if (dem > demTh && t.lv >= lvTh && ratioOk && (d.level === 1 || st.pop >= 100)) note = `<div class="insp-note ok">${tr('Prime for an upgrade — strong demand and land value could make this building grow taller soon.')}</div>`;
+      else note = `<div class="insp-note hint">${tr('Can upgrade to {next} when {zone} demand is above {dem}, land value is {lv}+ and the building is well occupied.', { next: z.levelNames[d.level + 1], zone: d.zone, dem: percent(demTh), lv: lvTh })}</div>`;
     }
   }
   dom.inspector.innerHTML = `
     <div class="insp-head">
       <span class="insp-badge" style="background:${bg}">${badge}</span>
       <div class="insp-title-wrap"><h3 class="insp-title">${title}</h3><div class="insp-sub">${sub}</div></div>
-      <button class="insp-close" aria-label="Close inspector" title="Close (Esc)">×</button>
+      <button class="insp-close" aria-label="${tr('Close inspector')}" title="${tr('Close (Esc)')}">×</button>
     </div>
     <p class="insp-desc">${desc}</p>
     ${meter}
@@ -3965,7 +4538,7 @@ function renderInspector() {
 }
 
 /* ── Modal infrastructure ── */
-function openModal(html, mode) {
+function openModal(html, mode, quiet) {
   modalMode = mode;
   if (stroke) endStroke();
   hoverTipHide();
@@ -3975,9 +4548,11 @@ function openModal(html, mode) {
   dom.modalRoot.setAttribute('aria-hidden', 'false');
   const focusEl = dom.modalRoot.querySelector('.modal-close') || dom.modalRoot.querySelector('button');
   if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }
+  if (!quiet) playSfx('open');
 }
 function closeModal() {
   if (!dom.modalRoot) return;
+  const hadModal = !!modalMode;
   if (modalMode === 'budget' && state) { recomputeStats(); refreshInspector(); }
   modalMode = null;
   dom.modalRoot.classList.remove('open');
@@ -3985,46 +4560,47 @@ function closeModal() {
   dom.modalRoot.innerHTML = '';
   if (state && state.stats) syncHUD(true);
   if (modalMode === null && dom.modalRoot) dom.hoverTip.classList.add('hidden');
+  if (hadModal) playSfx('close');
 }
 
-function openBudgetModal() {
+function openBudgetModal(quiet) {
   if (!state) return;
   openModal(`
     <div class="modal budget-modal" role="document" aria-labelledby="bmTitle">
-      <button class="modal-close" data-close aria-label="Close budget" title="Close (Esc)">×</button>
-      <span class="eyebrow">City finances</span>
+      <button class="modal-close" data-close aria-label="${tr('Close budget')}" title="${tr('Close (Esc)')}">×</button>
+      <span class="eyebrow">${tr('City finances')}</span>
       <div class="budget-topline" style="margin-top:6px">
-        <h2 id="bmTitle" style="margin:0">Monthly Budget</h2>
-        <span class="budget-pill" id="bmNext">Next ledger in 30 days</span>
+        <h2 id="bmTitle" style="margin:0">${tr('Monthly Budget')}</h2>
+        <span class="budget-pill" id="bmNext"></span>
       </div>
       <p class="modal-sub" id="bmSub"></p>
       <div class="budget-grid">
         <div class="budget-card income">
-          <div class="budget-card-head"><span>Revenue</span><strong id="bmRevTotal">+$0</strong></div>
-          <div class="b-row"><span><i class="dot" style="background:#3f9f65"></i>Residential tax</span><b id="bmRevR">$0</b></div>
-          <div class="b-row"><span><i class="dot" style="background:#3f86c9"></i>Commercial tax</span><b id="bmRevC">$0</b></div>
-          <div class="b-row"><span><i class="dot" style="background:#df9f35"></i>Industrial tax</span><b id="bmRevI">$0</b></div>
+          <div class="budget-card-head"><span></span><strong id="bmRevTotal">+$0</strong></div>
+          <div class="b-row"><span><i class="dot" style="background:#3f9f65"></i>${tr('Residential tax')}</span><b id="bmRevR">$0</b></div>
+          <div class="b-row"><span><i class="dot" style="background:#3f86c9"></i>${tr('Commercial tax')}</span><b id="bmRevC">$0</b></div>
+          <div class="b-row"><span><i class="dot" style="background:#df9f35"></i>${tr('Industrial tax')}</span><b id="bmRevI">$0</b></div>
         </div>
         <div class="budget-card expenses">
-          <div class="budget-card-head"><span>Expenses</span><strong id="bmExpTotal">-$0</strong></div>
-          <div class="b-row"><span><i class="dot" style="background:#8c9992"></i>Streets</span><b id="bmExpStreets">$0</b></div>
-          <div class="b-row"><span><i class="dot" style="background:#4fa36a"></i>Parks &amp; recreation</span><b id="bmExpParks">$0</b></div>
-          <div class="b-row"><span><i class="dot" style="background:#d3a455"></i>City services &amp; upkeep</span><b id="bmExpServices">$0</b></div>
+          <div class="budget-card-head"><span></span><strong id="bmExpTotal">-$0</strong></div>
+          <div class="b-row"><span><i class="dot" style="background:#8c9992"></i>${tr('Streets')}</span><b id="bmExpStreets">$0</b></div>
+          <div class="b-row"><span><i class="dot" style="background:#4fa36a"></i>${tr('Parks & recreation')}</span><b id="bmExpParks">$0</b></div>
+          <div class="b-row"><span><i class="dot" style="background:#d3a455"></i>${tr('City services & upkeep')}</span><b id="bmExpServices">$0</b></div>
         </div>
       </div>
-      <div class="budget-net" id="bmNetBox"><span>Projected monthly balance</span><strong id="bmNet">+$0 / month</strong></div>
+      <div class="budget-net" id="bmNetBox"><span>${tr('Projected monthly balance')}</span><strong id="bmNet">+$0 / month</strong></div>
       <div class="tax-box">
-        <div class="tax-head"><label for="bmTax">Property tax rate</label><span class="tax-rate-out" id="bmTaxOut">9%</span></div>
-        <div class="tax-slider-row"><span>5%</span><input class="tax-range" id="bmTax" type="range" min="5" max="15" step="1" value="9" aria-label="Property tax rate"><span>15%</span></div>
+        <div class="tax-head"><label for="bmTax">${tr('Property tax rate')}</label><span class="tax-rate-out" id="bmTaxOut"></span></div>
+        <div class="tax-slider-row"><span>${percent(5)}</span><input class="tax-range" id="bmTax" type="range" min="5" max="15" step="1" value="9" aria-label="${tr('Property tax rate')}"><span>${percent(15)}</span></div>
         <p class="tax-hint" id="bmTaxHint"></p>
       </div>
       <div class="ledger-box">
-        <div class="ledger-head"><h3>Recent ledgers</h3><span>Last six months</span></div>
+        <div class="ledger-head"><h3>${tr('Recent ledgers')}</h3><span>${tr('Last six months')}</span></div>
         <div class="ledger-chart" id="bmChart"></div>
       </div>
-      <p class="budget-foot">Revenue is collected when each month closes — 30 days. Taxes come from filled jobs and occupied homes; upkeep is charged for every street, park, building and city service. Higher taxes bring in more but lower happiness and slow growth.</p>
-      <div class="modal-actions"><button class="btn primary" data-close>Back to the city</button></div>
-    </div>`, 'budget');
+      <p class="budget-foot">${tr('Revenue is collected when each month closes — 30 days. Taxes come from filled jobs and occupied homes; upkeep is charged for every street, park, building and city service. Higher taxes bring in more but lower happiness and slow growth.')}</p>
+      <div class="modal-actions"><button class="btn primary" data-close>${tr('Back to the city')}</button></div>
+    </div>`, 'budget', quiet);
   const slider = document.getElementById('bmTax');
   if (slider) {
     slider.addEventListener('input', () => {
@@ -4041,118 +4617,202 @@ function setEl(id, txt) { const el = document.getElementById(id); if (el) el.tex
 function updateBudgetModal() {
   if (modalMode !== 'budget' || !state || !state.stats) return;
   const S = state, b = computeBudget(), days = Math.max(1, 31 - S.day);
-  setEl('bmNext', `Next ledger in ${days} day${days === 1 ? '' : 's'}`);
-  setEl('bmSub', `Year ${S.year} · ${MONTHS_FULL[S.month]} · projected from today’s city`);
+  setEl('bmNext', trCount(days, 'Next ledger in {days} day', 'Next ledger in {days} days', { days }));
+  setEl('bmSub', tr('Year {year} · {month} · projected from today’s city', { year: S.year, month: monthFull(S.month) }));
   setEl('bmRevTotal', '+' + money(b.revenue));
   setEl('bmRevR', money(b.revR)); setEl('bmRevC', money(b.revC)); setEl('bmRevI', money(b.revI));
   setEl('bmExpTotal', '-' + money(b.expenses));
   setEl('bmExpStreets', money(b.expRoads)); setEl('bmExpParks', money(b.expParks)); setEl('bmExpServices', money(b.expServices));
-  setEl('bmNet', signedMoney(b.net) + ' / month');
+  setEl('bmNet', tr('{net} / month', { net: signedMoney(b.net) }));
   const netBox = document.getElementById('bmNetBox'); if (netBox) netBox.classList.toggle('negative', b.net < 0);
   const slider = document.getElementById('bmTax');
   if (slider && +slider.value !== S.taxRate) slider.value = String(S.taxRate);
-  setEl('bmTaxOut', S.taxRate + '%');
+  setEl('bmTaxOut', percent(S.taxRate));
+  const rate = percent(S.taxRate);
   const hint = S.taxRate <= 7
-    ? `<b>${S.taxRate}%</b> — a light touch. Citizens are delighted, though revenue is modest.`
+    ? tr('<b>{rate}</b> — a light touch. Citizens are delighted, though revenue is modest.', { rate })
     : S.taxRate <= 10
-      ? `<b>${S.taxRate}%</b> — balanced. A sensible rate most citizens are happy to pay.`
+      ? tr('<b>{rate}</b> — balanced. A sensible rate most citizens are happy to pay.', { rate })
       : S.taxRate <= 12
-        ? `<b>${S.taxRate}%</b> — getting noticeable. Growth slows a little as household budgets tighten.`
-        : `<b>${S.taxRate}%</b> — steep. Expect grumbling, lower happiness and slower growth.`;
+        ? tr('<b>{rate}</b> — getting noticeable. Growth slows a little as household budgets tighten.', { rate })
+        : tr('<b>{rate}</b> — steep. Expect grumbling, lower happiness and slower growth.', { rate });
   const hintEl = document.getElementById('bmTaxHint'); if (hintEl) hintEl.innerHTML = hint;
   const chart = document.getElementById('bmChart');
   if (chart) {
     const hist = S.history.slice().reverse();
     if (!hist.length) {
-      chart.innerHTML = '<div class="ledger-empty">No ledgers closed yet.<br>Your first statement arrives when the month ends.</div>';
+      chart.innerHTML = `<div class="ledger-empty">${tr('No ledgers closed yet.<br>Your first statement arrives when the month ends.')}</div>`;
     } else {
       const maxAbs = Math.max(1, ...hist.map(h => Math.abs(h.net)));
       chart.innerHTML = hist.map(h => {
         const hgt = Math.round(6 + (Math.abs(h.net) / maxAbs) * 44);
-        const title = `${MONTHS_FULL[h.month]} ${h.year} — revenue ${money(h.revenue)}, expenses ${money(h.expenses)}, net ${signedMoney(h.net)}`;
-        return `<div class="ledger-col" title="${title}"><span class="ledger-val">${signedMoney(h.net)}</span><div class="ledger-bar ${h.net < 0 ? 'negative' : ''}" style="height:${hgt}px"></div><span class="ledger-month">${MONTHS[h.month]}</span></div>`;
+        const title = tr('{month} {year} — revenue {revenue}, expenses {expenses}, net {net}', {
+          month: monthFull(h.month), year: h.year,
+          revenue: money(h.revenue), expenses: money(h.expenses), net: signedMoney(h.net)
+        });
+        return `<div class="ledger-col" title="${title}"><span class="ledger-val">${signedMoney(h.net)}</span><div class="ledger-bar ${h.net < 0 ? 'negative' : ''}" style="height:${hgt}px"></div><span class="ledger-month">${monthShort(h.month)}</span></div>`;
       }).join('');
     }
   }
   const inc = document.querySelector('.budget-card.income .budget-card-head span');
   const exp = document.querySelector('.budget-card.expenses .budget-card-head span');
-  if (inc) inc.textContent = `Revenue · ${S.taxRate}% tax`;
-  if (exp) exp.textContent = 'Monthly expenses';
+  if (inc) inc.textContent = tr('Revenue · {rate} tax', { rate });
+  if (exp) exp.textContent = tr('Monthly expenses');
 }
 
-function openHelpModal() {
+function openHelpModal(quiet) {
   openModal(`
     <div class="modal help-modal" role="document" aria-labelledby="helpTitle">
-      <button class="modal-close" data-close aria-label="Close help" title="Close (Esc)">×</button>
-      <span class="eyebrow">Mayor’s handbook</span>
-      <h2 id="helpTitle">How to grow Hamlet</h2>
-      <p class="modal-sub">A tiny city builder — no manuals, no pressure. Lay a few streets, paint some zones, then watch your town find its feet.</p>
+      <button class="modal-close" data-close aria-label="${tr('Close help')}" title="${tr('Close (Esc)')}">×</button>
+      <span class="eyebrow">${tr('Mayor’s handbook')}</span>
+      <h2 id="helpTitle">${tr('How to grow Hamlet')}</h2>
+      <p class="modal-sub">${tr('A tiny city builder — no manuals, no pressure. Lay a few streets, paint some zones, then watch your town find its feet.')}</p>
       <div class="help-steps">
-        <div class="help-step"><span class="step-num">1</span><div><h3>Streets first, then zones</h3><p>Pick <b>Road</b> and drag across the grass to extend Main Street. Then paint <b class="c-r">Residential</b>, <b class="c-c">Commercial</b> or <b class="c-i">Industrial</b> zones onto empty tiles. A zone grows only when at least one side touches a street — parcels without one show a little amber <b>!</b>.</p></div></div>
-        <div class="help-step"><span class="step-num">2</span><div><h3>Follow the demand bars</h3><p>The <b>RCI meter</b> shows what Hamlet wants next: green homes, blue shops &amp; offices, amber industry. Keep the three in balance and check the <b>Advisor</b> card for hints. Factories create jobs but pollute nearby land; <b>parks</b> lift land value and happiness.</p></div></div>
-        <div class="help-step"><span class="step-num">3</span><div><h3>Balance the monthly ledger</h3><p>Every 30 days taxes arrive and upkeep is due. Open <b>Budget</b> to see the breakdown and nudge the tax rate (5–15%). Lower taxes make citizens happier and keen to grow; higher taxes fund a bigger city but sour the mood.</p></div></div>
-        <div class="help-step"><span class="step-num">4</span><div><h3>Let the skyline rise</h3><p>Buildings upgrade to taller, denser versions on their own when demand is strong, land value is high and they’re well occupied. As population passes milestones, Hamlet climbs from <b>Outpost</b> to <b>Metropolis</b> — with a development grant for each new title.</p></div></div>
+        <div class="help-step"><span class="step-num">1</span><div><h3>${tr('Streets first, then zones')}</h3><p>${tr('Pick <b>Road</b> and drag across the grass to extend Main Street. Then paint <b class="c-r">Residential</b>, <b class="c-c">Commercial</b> or <b class="c-i">Industrial</b> zones onto empty tiles. A zone grows only when at least one side touches a street — parcels without one show a little amber <b>!</b>.')}</p></div></div>
+        <div class="help-step"><span class="step-num">2</span><div><h3>${tr('Follow the demand bars')}</h3><p>${tr('The <b>RCI meter</b> shows what Hamlet wants next: green homes, blue shops &amp; offices, amber industry. Keep the three in balance and check the <b>Advisor</b> card for hints. Factories create jobs but pollute nearby land; <b>parks</b> lift land value and happiness.')}</p></div></div>
+        <div class="help-step"><span class="step-num">3</span><div><h3>${tr('Balance the monthly ledger')}</h3><p>${tr('Every 30 days taxes arrive and upkeep is due. Open <b>Budget</b> to see the breakdown and nudge the tax rate (5–15%). Lower taxes make citizens happier and keen to grow; higher taxes fund a bigger city but sour the mood.')}</p></div></div>
+        <div class="help-step"><span class="step-num">4</span><div><h3>${tr('Let the skyline rise')}</h3><p>${tr('Buildings upgrade to taller, denser versions on their own when demand is strong, land value is high and they’re well occupied. As population passes milestones, Hamlet climbs from <b>Outpost</b> to <b>Metropolis</b> — with a development grant for each new title.')}</p></div></div>
       </div>
       <div class="help-meta">
         <div class="help-box">
-          <h3>What the colors mean</h3>
-          <div class="legend-row"><i class="legend-swatch" style="background:#3f9f65"></i><span><b>Residential</b> — homes for citizens</span></div>
-          <div class="legend-row"><i class="legend-swatch" style="background:#3f86c9"></i><span><b>Commercial</b> — shops, offices &amp; jobs</span></div>
-          <div class="legend-row"><i class="legend-swatch" style="background:#df9f35"></i><span><b>Industrial</b> — workshops, factories &amp; jobs</span></div>
-          <div class="legend-row"><i class="legend-swatch" style="background:#3d8d59"></i><span><b>Park</b> — happiness &amp; land value</span></div>
-          <div class="legend-row"><i class="legend-swatch" style="background:#5b666d"></i><span><b>Street</b> — needed beside every zone</span></div>
+          <h3>${tr('What the colors mean')}</h3>
+          <div class="legend-row"><i class="legend-swatch" style="background:#3f9f65"></i><span>${tr('<b>Residential</b> — homes for citizens')}</span></div>
+          <div class="legend-row"><i class="legend-swatch" style="background:#3f86c9"></i><span>${tr('<b>Commercial</b> — shops, offices &amp; jobs')}</span></div>
+          <div class="legend-row"><i class="legend-swatch" style="background:#df9f35"></i><span>${tr('<b>Industrial</b> — workshops, factories &amp; jobs')}</span></div>
+          <div class="legend-row"><i class="legend-swatch" style="background:#3d8d59"></i><span>${tr('<b>Park</b> — happiness &amp; land value')}</span></div>
+          <div class="legend-row"><i class="legend-swatch" style="background:#5b666d"></i><span>${tr('<b>Street</b> — needed beside every zone')}</span></div>
         </div>
         <div class="help-box">
-          <h3>Controls</h3>
+          <h3>${tr('Controls')}</h3>
           <div class="keys-grid">
-            <kbd>Left-drag</kbd><span>Build &amp; paint zones</span>
-            <kbd>Right-drag</kbd><span>Pan the map</span>
-            <kbd>WASD / arrows</kbd><span>Pan the map</span>
-            <kbd>Scroll</kbd><span>Zoom in and out</span>
-            <kbd>Space</kbd><span>Pause / resume</span>
-            <kbd>1 – 7</kbd><span>Pick a tool</span>
-            <kbd>F</kbd><span>Recenter the map</span>
-            <kbd>Esc</kbd><span>Close panels · back to Inspect</span>
+            <kbd>${tr('Left-drag')}</kbd><span>${tr('Build &amp; paint zones')}</span>
+            <kbd>${tr('Right-drag')}</kbd><span>${tr('Pan the map')}</span>
+            <kbd>WASD / ${tr('arrows')}</kbd><span>${tr('Pan the map')}</span>
+            <kbd>${tr('Scroll')}</kbd><span>${tr('Zoom in and out')}</span>
+            <kbd>${tr('Space')}</kbd><span>${tr('Pause / resume')}</span>
+            <kbd>1 – 7</kbd><span>${tr('Pick a tool')}</span>
+            <kbd>F</kbd><span>${tr('Recenter the map')}</span>
+            <kbd>M</kbd><span>${tr('Mute / unmute sound')}</span>
+            <kbd>Esc</kbd><span>${tr('Close panels · back to Inspect')}</span>
           </div>
         </div>
       </div>
-      <p class="budget-foot" style="margin-top:12px">Every zone costs $10, a street $20 and a park $55. Bulldozing costs $4 ($2 for wild trees). Can’t build something? The preview turns red — usually it needs a bulldozer first.</p>
-      <div class="modal-actions"><button class="btn primary" data-close>Got it, Mayor</button></div>
-    </div>`, 'help');
+      <p class="budget-foot" style="margin-top:12px">${tr('Every zone costs {zone}, a street {street} and a park {park}. Bulldozing costs {bulldoze} ({tree} for wild trees). Can’t build something? The preview turns red — usually it needs a bulldozer first.', { zone: money(10), street: money(20), park: money(55), bulldoze: money(4), tree: money(2) })}</p>
+      <div class="modal-actions"><button class="btn primary" data-close>${tr('Got it, Mayor')}</button></div>
+    </div>`, 'help', quiet);
 }
 
-function openNewCityModal() {
+function openNewCityModal(quiet) {
   openModal(`
     <div class="modal narrow" role="document" aria-labelledby="ncTitle">
-      <button class="modal-close" data-close aria-label="Cancel" title="Close (Esc)">×</button>
+      <button class="modal-close" data-close aria-label="${tr('Cancel')}" title="${tr('Close (Esc)')}">×</button>
       <div class="newcity-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 9.2A8 8 0 1 0 20 14M19.5 4.8v4.4h-4.4"/><path d="M12 8.5v7M8.5 12h7"/></svg>
       </div>
-      <span class="eyebrow">New map</span>
-      <h2 id="ncTitle">Start a new city?</h2>
-      <p class="modal-sub">This rolls fresh terrain, woodland and shoreline, then founds a brand-new starter village. Your current Hamlet, treasury and bragging rights will be replaced.</p>
+      <span class="eyebrow">${tr('New map')}</span>
+      <h2 id="ncTitle">${tr('Start a new city?')}</h2>
+      <p class="modal-sub">${tr('This rolls fresh terrain, woodland and shoreline, then founds a brand-new starter village. Your current Hamlet, treasury and bragging rights will be replaced.')}</p>
       <ul class="newcity-points">
-        <li>A new bay shoreline and forest layout</li>
-        <li>The same cozy Main Street starter town</li>
-        <li>A clean $10,000 treasury and March 1 calendar</li>
+        <li>${tr('A new bay shoreline and forest layout')}</li>
+        <li>${tr('The same cozy Main Street starter town')}</li>
+        <li>${tr('A clean {amount} treasury and March 1 calendar', { amount: money(10000) })}</li>
       </ul>
       <div class="modal-actions">
-        <button class="btn" data-close>Keep my city</button>
-        <button class="btn primary" data-action="new-confirm">Found a new city</button>
+        <button class="btn" data-close>${tr('Keep my city')}</button>
+        <button class="btn primary" data-action="new-confirm">${tr('Found a new city')}</button>
       </div>
-    </div>`, 'newcity');
+    </div>`, 'newcity', quiet);
+}
+
+function openOptionsModal(quiet) {
+  openModal(`
+    <div class="modal narrow options-modal" role="document" aria-labelledby="optTitle">
+      <button class="modal-close" data-close aria-label="${tr('Close options')}" title="${tr('Close (Esc)')}">×</button>
+      <span class="eyebrow">${tr('Settings')}</span>
+      <h2 id="optTitle">${tr('Options')}</h2>
+      <p class="modal-sub">${tr('Choose the language, music and sound effects. Language and audio settings are saved on this device; your city still resets when you refresh.')}</p>
+      <div class="options-box">
+        <span class="settings-kicker">${tr('Language')}</span>
+        <div class="lang-seg" role="group" aria-label="${tr('Language')}">
+          <button type="button" class="lang-btn${currentLang === 'en' ? ' active' : ''}" data-lang="en" aria-pressed="${currentLang === 'en'}">English</button>
+          <button type="button" class="lang-btn${currentLang === 'fr' ? ' active' : ''}" data-lang="fr" aria-pressed="${currentLang === 'fr'}">Français</button>
+        </div>
+      </div>
+      <div class="options-box">
+        <div class="setting-row">
+          <span class="setting-name">${tr('Music')}</span>
+          <button type="button" class="toggle-btn" id="optMusic" aria-label="${tr('Music')}" aria-pressed="${prefs.musicOn}">${tr(prefs.musicOn ? 'On' : 'Off')}</button>
+        </div>
+        <div class="volume-row${prefs.musicOn ? '' : ' disabled'}">
+          <label for="optMusicVol">${tr('Volume')}</label>
+          <input class="tax-range" id="optMusicVol" type="range" min="0" max="100" step="1" value="${prefs.musicVol}" aria-label="${tr('Music volume')}">
+          <output id="optMusicVolOut" for="optMusicVol">${percent(prefs.musicVol)}</output>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">${tr('Sound effects')}</span>
+          <button type="button" class="toggle-btn" id="optSfx" aria-label="${tr('Sound effects')}" aria-pressed="${prefs.sfxOn}">${tr(prefs.sfxOn ? 'On' : 'Off')}</button>
+        </div>
+        <div class="volume-row${prefs.sfxOn ? '' : ' disabled'}">
+          <label for="optSfxVol">${tr('Volume')}</label>
+          <input class="tax-range" id="optSfxVol" type="range" min="0" max="100" step="1" value="${prefs.sfxVol}" aria-label="${tr('Sound effects volume')}">
+          <output id="optSfxVolOut" for="optSfxVol">${percent(prefs.sfxVol)}</output>
+        </div>
+      </div>
+      <div class="options-box">
+        <div class="setting-row" style="border-top:0;margin-top:0;padding-top:0">
+          <span class="setting-name">${tr('Mute all sound')}</span>
+          <button type="button" class="toggle-btn" id="optMuted" aria-label="${tr('Mute all sound')}" aria-pressed="${prefs.muted}">${tr(prefs.muted ? 'On' : 'Off')}</button>
+        </div>
+        <p class="options-note">${tr('Your city is not saved; refreshing starts the seeded town. Only these preferences are remembered.')}</p>
+      </div>
+      <div class="modal-actions"><button class="btn primary" data-close>${tr('Back to the city')}</button></div>
+    </div>`, 'options', quiet);
+  const root = dom.modalRoot;
+  root.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.lang !== currentLang) setLanguage(btn.dataset.lang);
+  }));
+  const bindToggle = (id, key) => {
+    const btn = root.querySelector('#' + id);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      prefs[key] = !prefs[key];
+      savePrefs();
+      updateAudioSettings();
+      refreshAudioUI();
+      openOptionsModal(true);
+      const again = dom.modalRoot.querySelector('#' + id);
+      if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} }
+    });
+  };
+  bindToggle('optMusic', 'musicOn');
+  bindToggle('optSfx', 'sfxOn');
+  bindToggle('optMuted', 'muted');
+  const bindVolume = (id, outId, key) => {
+    const slider = root.querySelector('#' + id), out = root.querySelector('#' + outId);
+    if (!slider) return;
+    slider.addEventListener('input', () => {
+      prefs[key] = Math.max(0, Math.min(100, Math.round(+slider.value)));
+      savePrefs();
+      if (out) out.textContent = percent(prefs[key]);
+      updateAudioSettings();
+    });
+  };
+  bindVolume('optMusicVol', 'optMusicVolOut', 'musicVol');
+  bindVolume('optSfxVol', 'optSfxVolOut', 'sfxVol');
 }
 
 function startNewCity() {
   const seed = (Math.random() * 0x7fffffff) | 0;
   resetGame(seed);
-  showToast({ icon: '🌱', tone: 'good', title: 'A fresh start', text: 'A new Hamlet has been founded on brand-new land. Happy planning, Mayor!' });
+  showToast({ icon: '🌱', tone: 'good', titleKey: 'A fresh start', textKey: 'A new Hamlet has been founded on brand-new land. Happy planning, Mayor!' });
+  playSfx('newcity');
 }
 
 /* ═══════════════════════ 13. Camera, input & main loop ═══════════════════════ */
 function computeLayout() {
   const w = window.innerWidth, h = window.innerHeight;
   const tb = dom.topbar.getBoundingClientRect(), tk = dom.ticker.getBoundingClientRect();
+  if (dom.toasts) dom.toasts.style.top = Math.max(92, Math.round(tb.bottom + 12)) + 'px';
   const left = w < 760 ? 12 : 82;
   const right = w < 760 ? 12 : 18;
   const top = Math.min(h - 190, tb.bottom + 10);
@@ -4357,6 +5017,7 @@ function onKeyDown(e) {
   if (lower === 'b') { setTool('bulldoze'); return; }
   if (lower === 'i') { setTool('inspect'); return; }
   if (lower === 'f') { recenterView(); e.preventDefault(); return; }
+  if (lower === 'm') { toggleMute(); e.preventDefault(); return; }
   if (lower === 'h' || k === '?') { openHelpModal(); return; }
   if (k === '+' || k === '=') { zoomStep(1.22); return; }
   if (k === '-' || k === '_') { zoomStep(1 / 1.22); return; }
@@ -4383,6 +5044,8 @@ function bindEvents() {
     updateHoverFromMouse(e.clientX, e.clientY, true);
   }, { passive: false });
 
+  window.addEventListener('pointerdown', onUserGesture, true);
+  window.addEventListener('keydown', onUserGesture, true);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => {
@@ -4399,12 +5062,19 @@ function bindEvents() {
 
   dom.btnPause.addEventListener('click', togglePause);
   dom.speedBtns.forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
-  dom.btnBudget.addEventListener('click', openBudgetModal);
-  dom.btnHelp.addEventListener('click', openHelpModal);
-  dom.btnNew.addEventListener('click', openNewCityModal);
+  dom.btnBudget.addEventListener('click', () => openBudgetModal());
+  dom.btnMute.addEventListener('click', toggleMute);
+  dom.btnHelp.addEventListener('click', () => openHelpModal());
+  dom.btnOptions.addEventListener('click', () => openOptionsModal());
+  dom.btnNew.addEventListener('click', () => openNewCityModal());
   dom.zoomIn.addEventListener('click', () => zoomStep(1.25));
   dom.zoomOut.addEventListener('click', () => zoomStep(0.8));
   dom.zoomCenter.addEventListener('click', recenterView);
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (btn) playSfx('click');
+  });
+  document.addEventListener('visibilitychange', onVisibilityChange);
   dom.inspector.addEventListener('click', e => { if (e.target.closest('.insp-close')) hideInspector(); });
   dom.modalRoot.addEventListener('click', e => {
     if (e.target === dom.modalRoot) { closeModal(); return; }
@@ -4492,12 +5162,459 @@ function frame(now) {
   renderScene(ctx, vw, vh, worldTime, dpr);
 }
 
+/* ═══════════════════════ 15. Audio, preferences & localization ═══════════════════════ */
+const audio = {
+  supported: !!(window.AudioContext || window.webkitAudioContext),
+  ctx: null, master: null, musicBus: null, sfxBus: null, comp: null, analyser: null, noiseBuf: null,
+  unlocked: false, timer: null, nextBar: 0, bar: 0, sfxAt: {}
+};
+const MUSIC_BPM = 78;
+const MUSIC_BEAT = 60 / MUSIC_BPM;
+const MUSIC_BAR = MUSIC_BEAT * 4;
+// Each chord: [bass root, chord tone 1, 2, 3, 4, 5]
+const MUSIC_CHORDS = [
+  [38, 50, 57, 62, 66, 69],   // D
+  [47, 54, 59, 62, 66, 69],   // Bm
+  [43, 50, 55, 59, 62, 67],   // G
+  [45, 52, 57, 61, 64, 69],   // A
+  [43, 50, 55, 59, 62, 67],   // G
+  [38, 50, 57, 62, 66, 69],   // D
+  [40, 52, 59, 64, 67, 71],   // Em
+  [45, 52, 57, 61, 64, 69]    // A
+];
+const MUSIC_PATTERNS = [
+  [1, 2, 3, 4, 3, 2, 3, 5],
+  [1, 3, 2, 4, 3, 5, 4, 2],
+  [1, 2, 3, 2, 4, 3, 5, 4],
+  [1, 3, 4, 2, 3, 4, 5, 2]
+];
+const SFX_GAP = { click: 35, open: 70, close: 70, road: 45, zone: 45, park: 45, bulldoze: 55, invalid: 160, upgrade: 140, tier: 500, ledger: 250, newcity: 500 };
+
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function audioNow() { return audio.ctx ? audio.ctx.currentTime : 0; }
+function audioSetGain(param, value) {
+  const ctx = audio.ctx, now = ctx.currentTime;
+  try { param.cancelScheduledValues(now); param.setTargetAtTime(value, now, 0.05); }
+  catch (e) { param.value = value; }
+}
+
+function ensureAudio() {
+  if (audio.ctx || !audio.supported) return audio.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try {
+    const ctx = new AC();
+    const master = ctx.createGain();
+    const musicBus = ctx.createGain();
+    const sfxBus = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 22; comp.ratio.value = 4;
+    comp.attack.value = 0.006; comp.release.value = 0.24;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    master.gain.value = 0; musicBus.gain.value = 0; sfxBus.gain.value = 0;
+    musicBus.connect(master); sfxBus.connect(master);
+    master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    let seed = 0x51f15e;
+    for (let i = 0; i < data.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      data[i] = (seed / 4294967296) * 2 - 1;
+    }
+    audio.ctx = ctx; audio.master = master; audio.musicBus = musicBus; audio.sfxBus = sfxBus;
+    audio.comp = comp; audio.analyser = analyser; audio.noiseBuf = noiseBuf;
+    return ctx;
+  } catch (e) {
+    audio.supported = false;
+    return null;
+  }
+}
+
+/* ── Procedural cozy music ── */
+function audioPad(time, midis, dur, level, cutoff) {
+  const ctx = audio.ctx;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.Q.value = 0.4;
+  filter.frequency.setValueAtTime(cutoff, time);
+  const gain = ctx.createGain();
+  const peak = 0.032 * level;
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(peak, time + 0.85);
+  gain.gain.setValueAtTime(peak, time + Math.max(1.1, dur - 0.7));
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + 0.55);
+  filter.connect(gain); gain.connect(audio.musicBus);
+  for (const m of midis) {
+    const f = midiHz(m);
+    for (const [type, det, lv] of [['triangle', -4, 1], ['sine', 5, 0.55]]) {
+      const osc = ctx.createOscillator();
+      osc.type = type; osc.frequency.value = f; osc.detune.value = det;
+      const vg = ctx.createGain(); vg.gain.value = lv;
+      osc.connect(vg); vg.connect(filter);
+      osc.start(time); osc.stop(time + dur + 0.7);
+    }
+  }
+}
+
+function audioPluck(time, midi, dur, vol, cutoff) {
+  const ctx = audio.ctx, f = midiHz(midi);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(vol, time + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.Q.value = 0.8;
+  filter.frequency.setValueAtTime(cutoff, time);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(360, cutoff * 0.42), time + dur);
+  filter.connect(gain); gain.connect(audio.musicBus);
+  const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.003;
+  const g2 = ctx.createGain(); g2.gain.value = 0.16;
+  o1.connect(filter); o2.connect(g2); g2.connect(filter);
+  o1.start(time); o2.start(time);
+  o1.stop(time + dur + 0.05); o2.stop(time + dur + 0.05);
+  const pick = ctx.createBufferSource(); pick.buffer = audio.noiseBuf;
+  const pickFilter = ctx.createBiquadFilter(); pickFilter.type = 'bandpass'; pickFilter.frequency.value = 1700; pickFilter.Q.value = 0.9;
+  const pickGain = ctx.createGain();
+  pickGain.gain.setValueAtTime(vol * 0.22, time);
+  pickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+  pick.connect(pickFilter); pickFilter.connect(pickGain); pickGain.connect(audio.musicBus);
+  pick.start(time, 0.05, 0.07);
+}
+
+function audioBass(time, midi, dur, vol) {
+  const ctx = audio.ctx, f = midiHz(midi);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = 460; filter.Q.value = 0.5;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(vol, time + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  filter.connect(gain); gain.connect(audio.musicBus);
+  const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+  const g2 = ctx.createGain(); g2.gain.value = 0.32;
+  o1.connect(filter); o2.connect(g2); g2.connect(filter);
+  o1.start(time); o2.start(time);
+  o1.stop(time + dur + 0.05); o2.stop(time + dur + 0.05);
+}
+
+function audioBell(time, midi, dur, vol) {
+  const ctx = audio.ctx, f = midiHz(midi);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(vol, time + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  gain.connect(audio.musicBus);
+  for (const [ratio, lv, type] of [[1, 1, 'sine'], [2.01, 0.32, 'sine'], [3.98, 0.1, 'triangle']]) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * ratio;
+    const g = ctx.createGain(); g.gain.value = lv;
+    o.connect(g); g.connect(gain);
+    o.start(time); o.stop(time + dur + 0.05);
+  }
+}
+
+function scheduleMusicBar(time, bar) {
+  const chord = MUSIC_CHORDS[bar % MUSIC_CHORDS.length];
+  const night = clamp(sky.night || 0, 0, 1);
+  audioPad(time, chord.slice(1, 5), MUSIC_BAR, 1 - 0.12 * night, 1150 - 420 * night);
+  audioBass(time, chord[0], MUSIC_BEAT * 1.9, 0.105);
+  audioBass(time + MUSIC_BEAT * 2, chord[0] + 7, MUSIC_BEAT * 1.7, 0.072);
+  const pat = MUSIC_PATTERNS[(bar + Math.floor(bar / 8)) % MUSIC_PATTERNS.length];
+  const step = MUSIC_BEAT / 2;
+  for (let i = 0; i < 8; i++) {
+    if (night > 0.55 && i % 2 === 1) continue;
+    if (night > 0.82 && i === 3) continue;
+    const midi = chord[pat[i]];
+    const vol = (i % 2 === 0 ? 0.062 : 0.044) * (1 - 0.34 * night);
+    const dur = (i === 0 || i === 4) ? 1.15 : 0.72;
+    audioPluck(time + i * step, midi, dur, vol, 2200 - 700 * night);
+  }
+  if (night > 0.35 || bar % 4 === 0) {
+    const bellMidi = chord[(bar % 2 === 0) ? 5 : 4] + 12;
+    audioBell(time + (night > 0.35 ? MUSIC_BEAT * 2 : 0), bellMidi, 2.6, night > 0.35 ? 0.04 : 0.018);
+  }
+}
+
+function scheduleMusic() {
+  const ctx = audio.ctx;
+  if (!ctx || !audio.timer || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+  if (!audio.nextBar || audio.nextBar < now - 0.05) audio.nextBar = now + 0.12;
+  let guard = 0;
+  while (audio.nextBar < now + 0.55 && guard++ < 4) {
+    scheduleMusicBar(audio.nextBar, audio.bar++);
+    audio.nextBar += MUSIC_BAR;
+  }
+}
+
+function startMusic() {
+  if (!audio.ctx || !audio.unlocked || audio.timer || document.hidden) return;
+  if (!prefs.musicOn || prefs.muted) return;
+  audio.nextBar = audio.ctx.currentTime + 0.12;
+  audio.timer = setInterval(scheduleMusic, 80);
+  scheduleMusic();
+}
+function stopMusic() {
+  if (audio.timer) clearInterval(audio.timer);
+  audio.timer = null;
+  audio.nextBar = 0;
+}
+
+/* ── Sound effects ── */
+function sfxTone(o) {
+  const ctx = audio.ctx, t0 = ctx.currentTime + (o.delay || 0.004);
+  const osc = ctx.createOscillator();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(o.freq, t0);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t0 + o.dur);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(o.gain, t0 + (o.attack || 0.01));
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+  let node = osc;
+  if (o.filter) {
+    const f = ctx.createBiquadFilter();
+    f.type = o.filterType || 'lowpass';
+    f.frequency.setValueAtTime(o.filter, t0);
+    if (o.filterTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.filterTo), t0 + o.dur);
+    osc.connect(f); node = f;
+  }
+  node.connect(gain); gain.connect(audio.sfxBus);
+  osc.start(t0); osc.stop(t0 + o.dur + 0.04);
+}
+function sfxNoise(o) {
+  const ctx = audio.ctx, t0 = ctx.currentTime + (o.delay || 0.004);
+  const src = ctx.createBufferSource(); src.buffer = audio.noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = o.type || 'lowpass';
+  f.frequency.setValueAtTime(o.freq || 800, t0);
+  if (o.to) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.to), t0 + o.dur);
+  f.Q.value = o.q || 0.7;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(o.gain, t0 + (o.attack || 0.008));
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+  src.connect(f); f.connect(gain); gain.connect(audio.sfxBus);
+  src.start(t0, 0.03, Math.min(0.95, o.dur + 0.04));
+}
+
+const SFX = {
+  click() { sfxTone({ freq: 520, to: 430, type: 'triangle', dur: 0.045, gain: 0.042, attack: 0.003 }); },
+  open() {
+    sfxTone({ freq: 523.25, type: 'sine', dur: 0.2, gain: 0.032, attack: 0.006 });
+    sfxTone({ freq: 783.99, type: 'sine', dur: 0.24, gain: 0.028, delay: 0.07, attack: 0.006 });
+  },
+  close() {
+    sfxTone({ freq: 392, to: 329.63, type: 'sine', dur: 0.16, gain: 0.028, attack: 0.005 });
+  },
+  road() {
+    sfxNoise({ type: 'lowpass', freq: 720, to: 260, gain: 0.08, dur: 0.13, attack: 0.005 });
+    sfxTone({ freq: 120, to: 75, type: 'triangle', gain: 0.05, dur: 0.12, attack: 0.005 });
+  },
+  zone() {
+    sfxTone({ freq: 340, to: 510, type: 'sine', gain: 0.065, dur: 0.11, attack: 0.008 });
+    sfxTone({ freq: 680, to: 720, type: 'triangle', gain: 0.022, dur: 0.09, delay: 0.02 });
+  },
+  park() {
+    sfxTone({ freq: 783.99, type: 'sine', gain: 0.042, dur: 0.28, attack: 0.008 });
+    sfxTone({ freq: 1174.66, type: 'sine', gain: 0.032, dur: 0.32, delay: 0.06, attack: 0.006 });
+    sfxNoise({ type: 'highpass', freq: 2200, gain: 0.022, dur: 0.08 });
+  },
+  bulldoze() {
+    sfxNoise({ type: 'lowpass', freq: 420, to: 140, gain: 0.13, dur: 0.23, attack: 0.008 });
+    sfxTone({ freq: 86, to: 48, type: 'triangle', gain: 0.075, dur: 0.22, attack: 0.006 });
+  },
+  invalid() {
+    sfxTone({ freq: 185, to: 150, type: 'triangle', gain: 0.065, dur: 0.11, attack: 0.006, filter: 600 });
+    sfxTone({ freq: 150, to: 120, type: 'triangle', gain: 0.055, dur: 0.15, delay: 0.11, attack: 0.006, filter: 600 });
+  },
+  upgrade() {
+    [523.25, 659.25, 783.99].forEach((f, i) => sfxTone({ freq: f, type: 'triangle', gain: 0.042, dur: 0.3, delay: i * 0.075, attack: 0.008 }));
+    sfxTone({ freq: 1567.98, type: 'sine', gain: 0.018, dur: 0.4, delay: 0.15 });
+  },
+  tier() {
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sfxTone({ freq: f, type: i < 3 ? 'triangle' : 'sine', gain: 0.048 - i * 0.003, dur: 0.55 + i * 0.06, delay: i * 0.105, attack: 0.01 }));
+    sfxNoise({ type: 'highpass', freq: 3000, gain: 0.018, dur: 0.25, delay: 0.4 });
+  },
+  ledger() {
+    sfxTone({ freq: 1318.5, type: 'sine', gain: 0.033, dur: 0.4, attack: 0.006 });
+    sfxTone({ freq: 1760, type: 'sine', gain: 0.028, dur: 0.45, delay: 0.09, attack: 0.006 });
+    sfxTone({ freq: 2637, type: 'sine', gain: 0.011, dur: 0.3, delay: 0.09 });
+  },
+  newcity() {
+    [440, 554.37, 659.25, 880].forEach((f, i) => sfxTone({ freq: f, type: 'sine', gain: 0.042, dur: 0.5, delay: i * 0.12, attack: 0.012 }));
+  }
+};
+
+function playSfx(name) {
+  const fn = SFX[name];
+  if (!fn || !audio.ctx || !audio.unlocked || !prefs.sfxOn || prefs.muted) return false;
+  if (audio.ctx.state !== 'running') return false;
+  const now = performance.now(), gap = SFX_GAP[name] || 40;
+  if (audio.sfxAt[name] && now - audio.sfxAt[name] < gap) return false;
+  if ((name === 'road' || name === 'zone' || name === 'park') && audio.sfxAt.build && now - audio.sfxAt.build < 38) return false;
+  audio.sfxAt[name] = now;
+  if (name === 'road' || name === 'zone' || name === 'park') audio.sfxAt.build = now;
+  try { fn(); } catch (e) { return false; }
+  return true;
+}
+
+/* ── Audio lifecycle & settings ── */
+function updateAudioSettings() {
+  const ctx = audio.ctx;
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const musicLevel = prefs.musicOn ? Math.pow(prefs.musicVol / 100, 1.45) * 1.5 : 0;
+  const sfxLevel = prefs.sfxOn ? Math.pow(prefs.sfxVol / 100, 1.35) * 1.5 : 0;
+  audioSetGain(audio.master.gain, prefs.muted ? 0 : 1);
+  audioSetGain(audio.musicBus.gain, musicLevel);
+  audioSetGain(audio.sfxBus.gain, sfxLevel);
+  if (document.hidden) { stopMusic(); return; }
+  if (audio.unlocked && prefs.musicOn && !prefs.muted) {
+    if (ctx.state === 'suspended') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    startMusic();
+  } else {
+    stopMusic();
+  }
+}
+
+function onUserGesture() {
+  if (!audio.supported) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  audio.unlocked = true;
+  if (ctx.state === 'suspended' && !document.hidden) {
+    try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  updateAudioSettings();
+}
+
+function onVisibilityChange() {
+  if (!audio.ctx || !audio.unlocked) return;
+  if (document.hidden) {
+    stopMusic();
+    try { const p = audio.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  } else {
+    try { const p = audio.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    updateAudioSettings();
+  }
+}
+
+function refreshAudioUI() {
+  if (!dom.btnMute) return;
+  const muted = !!prefs.muted;
+  dom.btnMute.classList.toggle('muted', muted);
+  dom.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  dom.btnMute.title = tr(muted ? 'Unmute sound (M)' : 'Mute sound (M)');
+  dom.btnMute.setAttribute('aria-label', tr(muted ? 'Unmute sound' : 'Mute sound'));
+}
+
+function toggleMute() {
+  prefs.muted = !prefs.muted;
+  savePrefs();
+  updateAudioSettings();
+  refreshAudioUI();
+  if (modalMode === 'options') {
+    openOptionsModal(true);
+    const btn = dom.modalRoot.querySelector('#optMuted');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+
+function getPreferences() {
+  return { lang: prefs.lang, musicOn: prefs.musicOn, sfxOn: prefs.sfxOn, musicVol: prefs.musicVol, sfxVol: prefs.sfxVol, muted: prefs.muted };
+}
+function setAudioPrefs(part) {
+  if (part && typeof part === 'object') {
+    if (typeof part.musicOn === 'boolean') prefs.musicOn = part.musicOn;
+    if (typeof part.sfxOn === 'boolean') prefs.sfxOn = part.sfxOn;
+    if (typeof part.muted === 'boolean') prefs.muted = part.muted;
+    if (part.musicVol !== undefined) prefs.musicVol = Math.round(clampPref(part.musicVol, 0, 100, prefs.musicVol));
+    if (part.sfxVol !== undefined) prefs.sfxVol = Math.round(clampPref(part.sfxVol, 0, 100, prefs.sfxVol));
+    savePrefs();
+    updateAudioSettings();
+    refreshAudioUI();
+    if (modalMode === 'options') openOptionsModal(true);
+  }
+  return getPreferences();
+}
+function getAudioState() {
+  const ctx = audio.ctx;
+  let rms = 0, peak = 0;
+  if (ctx && audio.analyser) {
+    try {
+      const buf = new Float32Array(audio.analyser.fftSize);
+      audio.analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) { sum += v * v; const a = Math.abs(v); if (a > peak) peak = a; }
+      rms = Math.sqrt(sum / buf.length);
+    } catch (e) {}
+  }
+  return {
+    supported: audio.supported, unlocked: audio.unlocked,
+    contextState: ctx ? ctx.state : 'none', playingMusic: !!audio.timer, barIndex: audio.bar,
+    musicOn: prefs.musicOn, sfxOn: prefs.sfxOn, musicVol: prefs.musicVol, sfxVol: prefs.sfxVol, muted: prefs.muted,
+    rms, peak
+  };
+}
+
+/* ── Language switching ── */
+function translateStaticDom() {
+  document.documentElement.lang = currentLang;
+  document.title = tr('Hamlet — A Tiny City Builder');
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute('content', tr('Hamlet is a cozy little isometric city builder you can play right in your browser.'));
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = tr(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = tr(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', tr(el.dataset.i18nAria)); });
+}
+
+function applyLanguage() {
+  const mode = modalMode;
+  translateStaticDom();
+  buildToolbar();
+  resetHudCache();
+  refreshAudioUI();
+  computeLayout();
+  if (state && state.stats) {
+    updateTimeUI();
+    if (mode === 'budget') openBudgetModal(true);
+    else if (mode === 'help') openHelpModal(true);
+    else if (mode === 'newcity') openNewCityModal(true);
+    else if (mode === 'options') openOptionsModal(true);
+    syncHUD(true);
+    updateTickerText(true);
+    refreshInspector();
+    refreshToastLanguage();
+    if (hover.active && !mode) updateHoverTipDom();
+    if (mode === 'options') {
+      const active = dom.modalRoot.querySelector('.lang-btn.active');
+      if (active) { try { active.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  } else {
+    updateTickerText(true);
+  }
+}
+
+function setLanguage(lang) {
+  if (lang !== 'en' && lang !== 'fr') return false;
+  if (lang === currentLang) return true;
+  currentLang = lang;
+  prefs.lang = lang;
+  savePrefs();
+  applyLanguage();
+  return true;
+}
+
 function init() {
   cacheDom();
+  translateStaticDom();
   buildToolbar();
   resizeCanvas();
   resetGame(INITIAL_SEED);
   bindEvents();
+  refreshAudioUI();
   // welcome toast (after first layout so it doesn't collide with the modal layer)
   requestAnimationFrame(now => { lastFrame = now; requestAnimationFrame(frame); });
 }
@@ -4514,10 +5631,12 @@ window.Hamlet = {
   setTool, applyTool, canApply, simulateDay,
   simulateDays(n) { for (let i = 0; i < (n || 1); i++) simulateDay(); syncHUD(true); },
   recomputeStats, updateLandValues, updateOccupancy, syncHUD, fitView, recenterView,
-  resetGame, startNewCity, openBudgetModal, openHelpModal, openNewCityModal, closeModal,
+  resetGame, startNewCity, openBudgetModal, openHelpModal, openNewCityModal, openOptionsModal, closeModal,
   showInspector, hideInspector, setSpeed, togglePause, zoomStep,
   setSkyPhase(p) { sky.phase = ((p % 1) + 1) % 1; },
-  setMoney(v) { state.money = v; syncHUD(true); }
+  setMoney(v) { state.money = v; syncHUD(true); },
+  setLanguage, getLanguage: () => currentLang, getPreferences, setAudioPrefs, getAudioState,
+  playSfx: name => playSfx(name)
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
