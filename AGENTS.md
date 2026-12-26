@@ -44,6 +44,9 @@ repository. Run and verify `index.html` directly.
   `AGENTS.md`, `LICENSE`. Do not add build scripts, lockfiles, dependencies or
   extra runtime assets unless the task explicitly expands scope, and then
   update all three docs.
+- README captures live in `docs/screenshots/*.webp` and are documentation only:
+  the game never loads them, so the single-file/offline runtime contract is
+  unchanged.
 - Use the global `chrome-devtools` MCP, never a project-local server. If its
   preflight fails, report the missing step instead of claiming real-browser
   verification.

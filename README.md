@@ -1,6 +1,7 @@
 # Hamlet — A Tiny City Builder
 
-A cozy, single-file isometric city builder that runs entirely in the browser.
+**A cozy, single-file isometric city builder that runs entirely in your browser.**
+
 Hamlet starts as a small **Settlement** on a bay shoreline: a cross-shaped Main
 Street, 23 buildings, two parks and 110 citizens. Lay streets, paint residential,
 commercial and industrial zones beside them, and watch the town grow from
@@ -15,13 +16,37 @@ traffic, lit windows and street lamps at night, an inspector, an advisor, a
 monthly budget with an adjustable tax rate, milestone titles and a seeded map
 generator for starting a new city.
 
+[**Play online**](https://niuqsoj.github.io/hamlet/) · [Run locally](#run-it) · [Screenshots](#screenshots) · [Controls](#controls) · [How the city works](#how-the-city-works) · [Debug API](#debug-and-test-hook)
+
+[![A summer afternoon in an expanded Hamlet: a Town of 472 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
+
+*A summer afternoon in an expanded demo Hamlet — a Town of 472 citizens after 120 simulated days.*
+
+> [!NOTE]
 > **Desktop is the primary target.** A responsive touch layout is included
 > (one-finger build/inspect, two-finger pinch zoom), but phones are not the
 > reference experience yet. See [Known limitations](#known-limitations).
 
+## Contents
+
+- [Run it](#run-it)
+- [At a glance](#at-a-glance)
+- [Screenshots](#screenshots)
+- [First five minutes](#first-five-minutes)
+- [Controls](#controls)
+- [How the city works](#how-the-city-works)
+- [Interface](#interface)
+- [Architecture](#architecture)
+- [Debug and test hook](#debug-and-test-hook)
+- [Verification notes](#verification-notes)
+- [Known limitations](#known-limitations)
+- [License](#license)
+
 ## Run it
 
-From this folder:
+**Play online:** [https://niuqsoj.github.io/hamlet/](https://niuqsoj.github.io/hamlet/) — served from `main` by GitHub Pages, no install needed.
+
+To run locally from this folder:
 
 ```bash
 python3 -m http.server 8123
@@ -29,13 +54,11 @@ python3 -m http.server 8123
 
 Open **http://localhost:8123/** in a modern browser.
 
-**Play online:** **https://niuqsoj.github.io/hamlet/** (GitHub Pages, served
-from `main`).
-
 That is the whole setup. The repository is `index.html`, these three Markdown
-documents and the MIT `LICENSE`. The page has no fetch calls and no module
-imports, so opening `index.html` directly usually works too; serve it over HTTP
-when in doubt and for reproducible browser checks.
+documents, the MIT [`LICENSE`](LICENSE) and the screenshots in
+[`docs/screenshots/`](docs/screenshots/). The page has no fetch calls and no
+module imports, so opening `index.html` directly usually works too; serve it
+over HTTP when in doubt and for reproducible browser checks.
 
 ## At a glance
 
@@ -49,6 +72,21 @@ when in doubt and for reproducible browser checks.
 | **Persistence** | None — refresh resets to the seeded starter town; **New** generates a fresh map |
 | **Audio** | None |
 | **Debug surface** | `window.Hamlet` (state, tools, simulation and camera helpers) |
+
+## Screenshots
+
+Every image is a real Windows Chrome capture of the shipped game at a 1440 × 900
+CSS viewport (DPR 1.25). The demo town is the deterministic starter map extended
+through the public `window.Hamlet` test hook; images are only WebP-compressed.
+
+| Night falls | Monthly budget |
+| :---: | :---: |
+| [![Hamlet at night, with lit windows, glowing street lamps, headlights and stars over the bay.](docs/screenshots/night.webp)](docs/screenshots/night.webp) | [![The Monthly Budget modal showing revenue and expenses, a projected balance, a 9% tax slider and four recent monthly ledgers.](docs/screenshots/budget.webp)](docs/screenshots/budget.webp) |
+| *Stars, lit windows, street lamps and headlights at deep night.* | *Revenue and expense lines, the 5–15% tax slider, projected balance and recent ledgers.* |
+
+[![The tile inspector for a level-3 commercial Glass tower beside the hover pill over a neighbouring Office block.](docs/screenshots/inspector.webp)](docs/screenshots/inspector.webp)
+
+*The tile inspector for a level-3 commercial Glass tower, with the hover pill over another building.*
 
 ## First five minutes
 
@@ -292,6 +330,9 @@ Click any tile with **Inspect**. The top-right card shows:
 
 ## Interface
 
+The HUD is a set of DOM panels layered over the canvas while the town is drawn
+procedurally below, keeping labels crisp at any zoom.
+
 | Region | What it holds |
 | --- | --- |
 | **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / Help / New buttons |
@@ -429,10 +470,11 @@ of the body. Its banner comments number the major sections:
 | `setSpeed(1..3)`, `togglePause()` | methods | Time controls (same as top-bar buttons) |
 | `setSkyPhase(p)`, `setMoney(v)` | methods | Debug helpers to set the ambient day/night phase or treasury |
 
-`simulateDays`, `applyTool`, `setMoney`, `resetGame` and the camera getter
-mutate the live game; this is a debug surface, not a security boundary. See
-[PROMPT.md](PROMPT.md) for the full self-contained build specification and
-[AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
+> [!NOTE]
+> `simulateDays`, `applyTool`, `setMoney`, `resetGame` and the camera getter
+> mutate the live game; this is a debug surface, not a security boundary. See
+> [PROMPT.md](PROMPT.md) for the full self-contained build specification and
+> [AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
 
 ## Verification notes
 
@@ -472,6 +514,12 @@ global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
   zoom, zoomed daytime town, dusk/night lighting with stars and lit windows,
   Budget modal, handbook modal, hover pill/tool preview, inspector card and the
   night sky. No blank canvases or layout collisions were seen on desktop.
+- **README captures** (2026-12-26, Windows Chrome 159.0.8154.108, 1440 × 900 CSS
+  at DPR 1.25): four README screenshots captured from the live page with no
+  console messages or errors (only the HTML document requested). The daylight,
+  night, Budget and inspector scenes show a deterministic demo town built
+  through `window.Hamlet` and advanced 120 simulated days (472 citizens, Town,
+  tier 3); all four images were inspected visually.
 - **Mobile emulation:** 390 × 844 at DPR 2 (`mobile, touch`) loads without
   console errors and applies the ≤760 px rules (wrapped top bar, bottom toolbar,
   compact demand card, hidden City status and zoom controls, 2-line ticker).
