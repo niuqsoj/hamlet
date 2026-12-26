@@ -193,7 +193,9 @@ painted expansion scenario are in §9.
   only if the user has not manually moved the camera; otherwise it clamps.
 - Two pointers (touch) pinch/pan anchored on the world point under their
   midpoint. With one pointer, mouse right/middle drags pan; touch one-finger
-  input only builds/inspects.
+  input only builds/inspects. A second pointer cancels any pending Inspect tap,
+  clears the hover preview and starts the pinch before any inspector can open,
+  so a finger resting on a building cannot block two-finger zoom.
 
 ## 5. Tools, costs and controls
 
@@ -246,8 +248,8 @@ painted expansion scenario are in §9.
 | `Esc` | Close modal (ignored by the startup saved-city prompt) → else close inspector → else return to Inspect |
 | Top-bar buttons | Budget, speaker quick-mute, Help, Options, New; all action labels become icon-only at ≤ 1280 px |
 | Zoom buttons | + (×1.25), − (×0.8), recenter |
-| Touch one finger | Active build tool paints; Inspect taps select |
-| Touch two fingers | Pinch zoom + pan around midpoint |
+| Touch one finger | Active build tool paints. In Inspect, touch/pen selection resolves on `pointerup` only if movement is ≤ 10 px, no second pointer joined and no cancel occurred; mouse Inspect still opens on left `pointerdown` |
+| Touch two fingers | Pinch zoom + pan around midpoint; clears any pending tap/hover and never opens the inspector |
 
 - Modals (Budget, Help, Options, New City and the startup saved-city prompt)
   freeze simulation and vehicle movement; they do not freeze the ambient sky,
@@ -964,7 +966,12 @@ A rebuild is complete when all of the following hold in a desktop browser:
    H/Esc open/close help; `M` and the speaker button mute/unmute; Options opens
    its modal; Esc exits modals (except the startup saved-city prompt)/inspector/
    tool. No-op invalid clicks never charge money or crash. Modals freeze
-   simulation/traffic but not music or the sky.
+   simulation/traffic but not music or the sky. Touch/pen Inspect must not open
+   the inspector on `pointerdown`: with the first finger on a building, adding a
+   second pointer and pinching changes zoom with the inspector staying hidden
+   through and after release; a single tap (≤ 10 px movement) opens it, while a
+   drag, `pointercancel`, blur or second pointer cancels the pending tap. Mouse
+   Inspect still opens on pointerdown, and touch build-tool drags still paint.
 4. Budget modal: at baseline it shows revenue +$528 (R $317, C $95, I $117),
    expenses −$133 (Streets $32, Parks $20, Services $81), balance +$395 / month
    and "Next ledger in 30 days". Setting 13% updates tax to 13, happiness

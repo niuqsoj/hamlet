@@ -76,7 +76,7 @@ Everything ships in `index.html` (~6.0k lines; ~4.6k lines of JS). The inline
 | `10. Scene rendering` | Cloud sprite/backdrop, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
 | `11. HUD, ticker, tools & tools application` | DOM cache (`btnMute`, `btnOptions`), `buildToolbar`/`syncToolButtons`, HUD sync, time UI, structured ticker (`newsFeed` objects), toasts (`activeToasts`), floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` with localized reasons and SFX hooks |
 | `12. Inspector & modals` | Localized inspector rendering, modal infrastructure, Budget/Help/Options/New City/resume HTML, `updateBudgetModal`, Options controls, Saved city box (`savedSummaryHtml`, `saveBoxInner`, `updateSaveBox`, `focusSaveAction`, `openResumeModal`), modal action dispatch, `startNewCity` |
-| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers, pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility |
+| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility |
 | `14. Main loop` | `updateCameraKeys`/`updateCameraTarget`/`updateAmbient`, `frame`, `init`, `window.Hamlet` debug API |
 | `15. Audio, preferences & localization` | lazy AudioContext/compressor/analyser, music scheduler (`MUSIC_CHORDS`/`MUSIC_PATTERNS`, pads/plucks/bass/bells), SFX synth map + throttles, gain/mute/visibility lifecycle, Options preference helpers, `translateStaticDom`/`applyLanguage`/`setLanguage`, debug audio/language hooks |
 
@@ -142,10 +142,17 @@ rename an element in the markup, update that list and any modal IDs used by
   (safe-area top = `topbar.bottom + 10`, bottom = `ticker.top − 10`, desktop
   margins 82/18; `<760 px` width margins 12/12).
 - Pointer routing: mouse right/middle button pans; left button builds/inspects;
-  touch one-finger builds/inspects, two pointers pinch/pan. Off-map drag resets
-  `stroke.last = null` so re-entry doesn't connect a long line; Bresenham fill
-  covers skipped tiles. `setPointerCapture` is wrapped in try/catch for synthetic
-  events.
+  touch one-finger builds/inspects, two pointers pinch/pan. **Never open the
+  inspector on touch/pen `pointerdown` in Inspect mode:** hold a pending
+  `tapCandidate {id, x, y}` instead, clear it when a second pointer arrives,
+  movement exceeds `TAP_SLOP` (10 CSS px), `pointercancel` fires or window blur
+  clears pointers, and call `showInspector`/`hideInspector` only on matching
+  `pointerup`. This prevents the mobile inspector sheet from appearing under the
+  first finger and stealing the second finger from the canvas during pinch
+  (issue #1); mouse Inspect still opens on pointerdown and touch build tools
+  still paint immediately. Off-map drag resets `stroke.last = null` so re-entry
+  doesn't connect a long line; Bresenham fill covers skipped tiles.
+  `setPointerCapture` is wrapped in try/catch for synthetic events.
 - Wheel zoom and pinch must keep the world point under the cursor/midpoint
   fixed. Wheel events with `deltaMode === 1` multiply `deltaY` by 18 before
   clamping.
@@ -407,8 +414,10 @@ rename an element in the markup, update that list and any modal IDs used by
   - The three-row topbar consumes 138 px of map height at 390 px and French
     strings are longer; re-check wrapping if adding buttons/labels.
 - Touch has no one-finger camera pan; two-finger pinch/pan is the only way to
-  move the camera. Tooltips/toolbar labels are hidden under 760 px, so tool cost
-  information is only in Help/Budget copy on phones.
+  move the camera. Touch/pen Inspect is tap-on-release with a 10 px slop so
+  pinching never opens the inspector (see pointer routing above); tooltips and
+  toolbar labels are hidden under 760 px, so tool cost information is only in
+  Help/Budget copy on phones.
 - Layout fit reads live DOM rects of topbar/ticker, so wrapping topbar height
   on narrow screens automatically updates the safe area; don't hardcode desktop
   pixel positions in `computeLayout`.
@@ -540,6 +549,13 @@ preflight:
      deco, bad state and bad history (all return false and leave the live town
      unchanged), plus thrown `setItem`/`getItem`/`removeItem` (localized error,
      existing save preserved).
+   - Touch pinch vs Inspect regression (issue #1): dispatch synthetic touch
+     `PointerEvent`s over a building in Inspect mode. After the first
+     `pointerdown` the inspector must still be hidden; adding a second pointer
+     and moving both changes `camera.zoom` with the inspector hidden during and
+     after release. A matching single `pointerup` opens the right tile; movement
+     > 10 px, `pointercancel` or window blur opens nothing; mouse pointerdown
+     still opens immediately; a touch build-tool drag still paints both tiles.
 6. **Audio checks** (real Windows Chrome; use MCP `click` on a snapshot uid or
    `press_key`, because `AudioContext` needs a trusted gesture — synthetic JS
    `dispatchEvent` does not count):
@@ -621,11 +637,13 @@ preflight:
 
 Last verified with this checklist: **2026-12-26**, Windows Chrome
 **159.0.8154.108** via `wsl-chrome-bridge`, fresh load at 1442 × 902 CSS
-(DPR 1.25) and emulated 390 × 844 DPR 2 mobile/touch; audio unlock/music/SFX,
-mute, visibility suspend/resume, live English/French switching, preference
+(DPR 1.25) and emulated 390 × 844 DPR 2 mobile/touch (touch pinch regression
+measured zoom 0.320 → 0.619 with inspector hidden, tap opened Cottages); audio
+unlock/music/SFX, mute, visibility suspend/resume, live English/French switching, preference
 persistence, both fixtures, manual city save/resume (validation, blocked
 storage, New/Start-fresh preservation, exact 30-day continuation, desktop/mobile
-layout) and screenshots passed with no console messages or errors. Not yet
+layout), touch Inspect/pinch regression (issue #1) and screenshots passed with
+no console messages or errors. Not yet
 verified: human listening on speakers/headphones, physical touch hardware,
 screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
 

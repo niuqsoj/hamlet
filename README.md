@@ -192,13 +192,16 @@ above the ticker and compacts the top bar and demand card.
 | Input | Action |
 | --- | --- |
 | **One finger, build tool active** | Paint tiles with the active tool |
-| **One finger, Inspect active** | Tap a tile to open the inspector |
-| **Two-finger pinch / drag** | Zoom and pan the map together |
+| **One finger, Inspect active** | Tap a tile to open the inspector (selection happens on release, not press) |
+| **Two-finger pinch / drag** | Zoom and pan the map together; cancels any pending tap so pinch never opens the inspector |
 | **On-screen buttons** | Tools, time controls, Budget, mute, Help, Options, New, and modal/save-choice buttons |
 
 There is no one-finger pan on touch (only pinch moves the camera); hover
 tooltips and toolbar labels are disabled on narrow screens, so tool costs live
-in the handbook and the Help modal.
+in the handbook and the Help modal. In Inspect mode a touch or pen tap opens the
+inspector only after release, provided the finger moved no more than 10 px and no
+second pointer or cancellation intervened. This keeps the inspector sheet from
+opening under the first finger and intercepting the second finger during a pinch.
 
 ## How the city works
 
@@ -665,6 +668,19 @@ emitted; the only network request was the HTML document.
   demand 46-100-63, tier 2, money $10,837, ledgers [817]; after 90 days → 49
   buildings, pop 304, jobs 167 / 204, caps 304-132-72, happy 65%, demand
   40-100-94, tier 2, money $13,288, ledgers [1251, 1200, 817].
+- **Touch inspect/pinch regression (issue #1, 2026-12-26):** synthetic touch
+  `PointerEvent`s over the starter cottage in Inspect mode left the inspector
+  hidden after the first `pointerdown`; a second touch moved from pinch start
+  zoom **0.824 → 1.419**, with the inspector hidden throughout
+  and after both releases. A single tap then opened the inspector, a 5 px jitter
+  still counted as a tap, a 20 px drag did not, and `pointercancel` opened
+  nothing. Desktop mouse `pointerdown` still opened Cottages immediately, and a
+  touch build-tool drag along (16,11) → (16,12) still painted both roads for
+  $40. In 390 × 844 DPR 2 (`mobile, touch`) emulation, pinch moved zoom
+  **0.320 → 0.619** with the inspector hidden during the gesture and after
+  releasing either finger first; a tap then opened Cottages, 5 px jitter still
+  selected, and 20 px movement, `pointercancel` and window blur opened nothing.
+  No console messages or errors.
 - **Manual save and startup resume (added in the 2026-12-26 save pass):**
   - Saved an extended paused town (extra roads/zones/park, 30 days simulated,
     13% tax, speed 2): `hamlet.save.v1` was **44,645 bytes** and showed
