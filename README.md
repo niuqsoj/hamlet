@@ -1,0 +1,508 @@
+# Hamlet — A Tiny City Builder
+
+A cozy, single-file isometric city builder that runs entirely in the browser.
+Hamlet starts as a small **Settlement** on a bay shoreline: a cross-shaped Main
+Street, 23 buildings, two parks and 110 citizens. Lay streets, paint residential,
+commercial and industrial zones beside them, and watch the town grow from
+cottages to glass towers while demand, land value, happiness and the monthly
+ledger push back.
+
+Everything is drawn and simulated procedurally in one `index.html` — **Vanilla
+JavaScript, Canvas 2D, CSS and Pointer Events**, with no build step, no
+dependencies, no external images or fonts, no network requests and no audio.
+The game also has a live day/night cycle (about three minutes long), animated
+traffic, lit windows and street lamps at night, an inspector, an advisor, a
+monthly budget with an adjustable tax rate, milestone titles and a seeded map
+generator for starting a new city.
+
+> **Desktop is the primary target.** A responsive touch layout is included
+> (one-finger build/inspect, two-finger pinch zoom), but phones are not the
+> reference experience yet. See [Known limitations](#known-limitations).
+
+## Run it
+
+From this folder:
+
+```bash
+python3 -m http.server 8123
+```
+
+Open **http://localhost:8123/** in a modern browser.
+
+**Play online:** **https://niuqsoj.github.io/hamlet/** (GitHub Pages, served
+from `main`).
+
+That is the whole setup. The repository is `index.html`, these three Markdown
+documents and the MIT `LICENSE`. The page has no fetch calls and no module
+imports, so opening `index.html` directly usually works too; serve it over HTTP
+when in doubt and for reproducible browser checks.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~211 KiB, no dependencies) |
+| **Map** | 22 × 22 isometric tiles (64 × 32 px diamonds) with a procedural bay and woodland |
+| **Starting city** | "Hamlet", a Settlement on **March 1, Year 1**, with **$10,000**, **9%** tax, **110 citizens**, **60 / 64 jobs**, **70% happiness** |
+| **Calendar** | All months are 30 days; a simulation day lasts 1.05 s / 0.52 s / 0.30 s at 1× / 2× / 3× |
+| **Day/night** | Independent 175-second ambient cycle; simulation pause does not freeze the sky |
+| **Persistence** | None — refresh resets to the seeded starter town; **New** generates a fresh map |
+| **Audio** | None |
+| **Debug surface** | `window.Hamlet` (state, tools, simulation and camera helpers) |
+
+## First five minutes
+
+1. **Extend Main Street.** Pick **Road** (`2`) and drag across the grass. Streets
+   cost $20 per tile. The starter town already has an 18-tile cross of Main
+   Street and Cross Street to build on.
+2. **Paint zones along a street.** Pick **Residential** (`3`), **Commercial**
+   (`4`) or **Industrial** (`5`) and drag across empty land. Zones cost $10 per
+   tile; they only grow when at least one of their four edges touches a street.
+   A zoned parcel with no street shows a small amber **!**.
+3. **Follow the demand bars.** The bottom-left **Demand** card shows R (green),
+   C (blue) and I (amber) demand. At the start, shops are in high demand (80%),
+   industry is moderate (43%) and housing is mild (31%). New buildings break
+   ground as demand stays above 24%, and they upgrade when demand, land value
+   and occupancy are strong.
+4. **Watch the advisor.** The bottom-right **City status** card shows the next
+   population title and a contextual hint (missing streets, high demand,
+   unemployment, a need for parks, steep taxes, and so on). The **Hamlet
+   Herald** ticker along the bottom rotates town news and tips automatically.
+5. **Open Budget.** See the monthly breakdown, drag the property tax rate between
+   5% and 15%, and check recent ledgers. Taxes are collected when the 30-day
+   month closes.
+
+The town climbs through **Outpost → Settlement (50) → Village (160) → Town
+(350) → City (750) → Metropolis (1,400)**. Reaching a new tier awards a one-time
+development grant equal to **$250 × the tier index** (Village +$500, Town +$750,
+City +$1,000, Metropolis +$1,250; the starter town begins as a Settlement with
+no grant) and plays a short confetti celebration.
+
+## Controls
+
+### Desktop
+
+| Input | Action |
+| --- | --- |
+| **Left click** | Use the active tool on a tile; in **Inspect** mode, open the tile inspector |
+| **Left-drag** | Paint streets, zones, parks or bulldoze continuously (line-interpolated across tiles) |
+| **Right-drag / middle-drag** | Pan the camera |
+| **W A S D** / **arrow keys** | Pan the camera (540 px/s at the current zoom) |
+| **Mouse wheel** | Zoom at the cursor (roughly 0.32 to 2.7, depending on fit zoom) |
+| **+ / −** | Zoom in/out around the view centre |
+| **Space** | Pause / resume the simulation |
+| **1 – 7** | Select Inspect, Road, Residential, Commercial, Industrial, Park, Bulldoze |
+| **B / I** | Bulldoze / Inspect shortcuts |
+| **F** | Smoothly recenter and refit the map |
+| **H** or **?** | Open the in-game handbook |
+| **Esc** | Close a modal; else close the inspector; else return to Inspect |
+
+While a modal is open, simulation, traffic and shortcuts are paused. Clicking
+the dimmed backdrop, the close button or pressing `Esc` closes it. Selecting a
+build tool automatically closes the inspector.
+
+### Tools
+
+| Key | Tool | Cost | What it does |
+| --- | --- | --- | --- |
+| `1` | **Inspect** | Free | Hover for a summary pill; click for the inspector card |
+| `2` | **Road** | $20 | Street tile. Can replace an undeveloped zone parcel; cannot replace buildings, parks or another street |
+| `3` | **Residential zone** | $10 | Green housing parcel. Can repaint a different undeveloped zone; cannot overwrite buildings or roads/parks |
+| `4` | **Commercial zone** | $10 | Blue shops/offices parcel (same rules) |
+| `5` | **Industrial zone** | $10 | Amber workshops/factories parcel (same rules) |
+| `6` | **Park** | $55 | Pocket park, pond garden or fountain plaza. Can replace an undeveloped zone; not buildings or roads |
+| `7` | **Bulldoze** | $4 / $2 | Clears any development for $4, or wild trees/flowers/rocks for $2. Water cannot be cleared |
+
+All builds require land (water is invalid) and enough money. One tile per
+click; drag to paint a row. If the preview or hover pill turns red, it says why
+("Can't build on water", "Bulldoze this first", "Already zoned", …). If the
+treasury cannot cover a tile, building stops for that stroke and a throttled
+"Not enough funds" toast appears. Streets, zones and parks clear wild
+decorations automatically.
+
+### Touch
+
+The responsive layout at 760 px and below moves the toolbar to a horizontal dock
+above the ticker and compacts the top bar and demand card.
+
+| Input | Action |
+| --- | --- |
+| **One finger, build tool active** | Paint tiles with the active tool |
+| **One finger, Inspect active** | Tap a tile to open the inspector |
+| **Two-finger pinch / drag** | Zoom and pan the map together |
+| **On-screen buttons** | Tools, time controls, Budget, Help, New, and modal buttons |
+
+There is no one-finger pan on touch (only pinch moves the camera); hover
+tooltips and toolbar labels are disabled on narrow screens, so tool costs live
+in the handbook and the Help modal.
+
+## How the city works
+
+### Zones, buildings and growth
+
+Each zone parcel has three levels. New parcels always start at level 1 when
+they develop; marginal buildings upgrade themselves in place (re-rolling their
+procedural appearance) as the neighbourhood improves.
+
+| Zone | Color | Level 1 → 2 → 3 | Capacity (level 1 / 2 / 3) | Visual families |
+| --- | --- | --- | --- | --- |
+| **R** Residential | Green `#3f9f65` | Cottages → Apartments → High-rise | 6 / 16 / 34 residents | Gabled cottages; mid-rise blocks with balconies and roof tanks/gardens; slim towers |
+| **C** Commercial | Blue `#3f86c9` | Corner shop → Office block → Glass tower | 6 / 14 / 28 jobs | Striped-awning shops; glazed offices; podium-and-shaft glass towers |
+| **I** Industrial | Amber `#df9f35` | Workshop → Factory → Industrial works | 8 / 16 / 28 jobs | Low workshops; big factories with smokestacks and monitors; silo complexes with tall striped stacks |
+
+- **Street requirement:** a zoned parcel develops only if a street sits directly
+  north, south, east or west of it. Buildings whose last adjacent street is
+  bulldozed are marked **cut off** (amber **!** badge); they keep their
+  residents/workers in memory but stop contributing population, jobs, capacity
+  and tax until a street is restored. The inspector explains both states.
+- **Development chance per day:** for a street-connected parcel with zone
+  demand above 24%:
+
+  `p = (0.018 + 0.115 × (demand − 24) / 76) × (0.82 + landValue / 280)`
+
+  A deterministic hash of the day, tile and zone decides whether it develops.
+  The new building starts empty at level 1 with a fresh procedural seed.
+- **Upgrade chance per day** (street-connected buildings only):
+
+  | Upgrade | Demand | Land value | Occupancy | Extra | Daily chance |
+  | --- | --- | --- | --- | --- | --- |
+  | Level 1 → 2 | > 46% | ≥ 36 | ≥ 70% | — | `0.011 + max(0, lv − 36) / 900` |
+  | Level 2 → 3 | > 56% | ≥ 58 | ≥ 78% | city pop ≥ 100 | `0.0065 + max(0, lv − 58) / 1100` |
+
+  A successful upgrade shows a floating "Upgraded!" label and increments the
+  seed. Level 3 is the cap.
+- **Occupancy:** residents and workers fill gradually rather than instantly.
+  Residential capacity targets `min(resCap, floor(jobCap / 0.55) + 4)` citizens;
+  each day up to 24% of the unfilled gap moves in (or 8% of residents leave if
+  there are too few jobs). Jobs target `min(jobCap, floor(pop × 0.55))`; up to
+  32% of vacancies fill per day, or 10% of staff are cut if the workforce
+  shrinks. Moves are apportioned across active buildings by largest remainder.
+  The labour-force participation ratio is **0.55**.
+- **Land value (0–100 per tile):** base 41, −3 on sand, `+2.4 × (4 − waterDistance)`
+  for tiles within three steps of the bay, parks add up to 26
+  (`26 × (1 − d/5)` for Chebyshev distance `d ≤ 4`, capped at 26), nearby wild
+  trees add up to +4 (0.8 per oak/pine within two tiles), road adjacency +2,
+  and industrial pollution subtracts up to 2 × 22. Each industrial building's
+  pollution strength is `(0.55 + 0.28 × level) × (1 − d / 5.2)^1.25` within
+  5.2 tiles (capped at 2). Final value is clamped to 6–100.
+- **Happiness (5–99):**
+
+  `round(clamp(64 + parkScore − avgPollution × 30 − unemployment × 120 − (taxRate − 9) × 2.2 − (money < 0 ? 8 : 0), 5, 99))`
+
+  where `parkScore = min(16, parks × 8.5 / max(0.45, pop / 120))` and
+  `avgPollution` is the mean pollution on active residential tiles.
+- **Demand (0–100):** when there are no residential or job buildings at all,
+  R = `48 + round((happy − 64) × 0.3)`, C = 46, I = 46. Otherwise:
+
+  - **R** = `18 + jobVacancy × 95 − unemployment × 170 − residentialVacancy × 55 + (happy − 55) × 0.45 − (jobCap = 0 ? 12 : 0)`
+  - **C** = `20 + pop × 0.62 − comCap × 0.55 + (happy − 55) × 0.35`
+  - **I** = `27 + pop × 0.27 + comCap × 0.16 − indCap × 0.55 + (happy − 55) × 0.30`
+
+  All are rounded and clamped to 0–100. The demand card animates bar heights to
+  these percentages.
+
+### The monthly ledger
+
+A month is 30 days. When day 30 rolls over, the ledger closes and the net is
+added to the treasury; the newest six months are kept for the bar chart in the
+Budget modal.
+
+| Revenue (per month) | Formula |
+| --- | --- |
+| Residential tax | `pop × (taxRate / 100) × 32` |
+| Commercial tax | `commercialStaff × (taxRate / 100) × 44` |
+| Industrial tax | `industrialStaff × (taxRate / 100) × 36` |
+
+| Expense (per month) | Formula |
+| --- | --- |
+| Streets | `roads × 1.8` |
+| Parks & recreation | `parks × 10` |
+| City services & upkeep | `24 + pop × 0.35 + allBuildings × 0.8` (counts cut-off buildings too) |
+
+- The tax rate is adjustable from **5% to 15%** in 1-point steps (default 9%).
+  Each point above 9% costs 2.2 happiness (and each point below cheers citizens
+  by the same amount), which feeds back into demand. Opening a new building or
+  adding a resident updates the tax base immediately.
+- The starter town projects **+$528 revenue** (residential $317, commercial $95,
+  industrial $117) against **−$133 expenses** (streets $32, parks $20, services
+  $81): **+$395 / month** at 9% tax.
+- The treasury can go negative; when it is below zero, happiness takes an extra
+  −8 and the ticker warns you. Building is blocked whenever `money < cost` —
+  there is no loan mechanic and no bankruptcy game-over.
+- The first closed ledger triggers a toast with the revenue − expenses = net
+  equation. Later ledgers update the ticker and flash the treasury chip.
+
+### Titles, advisor and news
+
+| Tier | Citizens needed | One-time grant if reached in play |
+| --- | --- | --- |
+| Outpost | 0 | — |
+| Settlement | 50 | $250 (starter town starts here with no grant) |
+| Village | 160 | $500 |
+| Town | 350 | $750 |
+| City | 750 | $1,000 |
+| Metropolis | 1,400 | $1,250 |
+
+The tier is based on the highest population tier ever reached — losing
+population does not demote the title or re-award a grant. The City status card
+shows the current title, "Next: …" target, a progress bar from the current tier
+threshold to the next, the literal population fraction, a percentage, and a
+"N to go" chip. The advisor picks one prioritized hint (missing street, no
+roads, low funds, unemployment, strong demand, vacant homes, little green
+space, steep taxes, or a rotating tip). The Hamlet Herald ticker shows the
+latest event immediately and rotates through up to seven recent items every
+8.5 s; every ninth day a contextual or flavor news line is generated.
+
+### Inspector
+
+Click any tile with **Inspect**. The top-right card shows:
+
+- **Water / sand / meadow / wooded meadow:** tile type, land value, road
+  adjacency, and (for water) its land-value bonus.
+- **Street:** how many of its four sides connect to another street, land value
+  and monthly upkeep.
+- **Undeveloped zone:** zone blurb, current zone demand, land value, road
+  access, and a status note ("needs a street", "demand is soft", or "ready to
+  build").
+- **Park:** variant name (Pocket park, Pond garden, Fountain plaza), land value,
+  the city-wide happiness bonus, and upkeep.
+- **Building:** family and level, description, occupancy meter (residents or
+  workers), land value, road access, estimated monthly city tax, and either a
+  cut-off warning, a "prime for an upgrade" note, or the thresholds for its next
+  upgrade.
+
+### Day/night, traffic and ambience
+
+- The sky loops through a full day every **175 real seconds** (starting at phase
+  0.36, late morning). Dusk adds a warm gradient; night deepens the sky into a
+  navy gradient with twinkling stars, then tints the world and re-lights
+  hundreds of hash-selected windows, shop spill lights, street lamps, park
+  lamps, tower beacons and car headlights. Pausing the simulation does not
+  pause this ambient cycle, water drift, tree sway or cloud drift.
+- **Traffic** is driven by `clamp(round(pop / 20) + round(jobs / 24) + 2, 3, 30)`
+  vehicles when a street network exists (starter: **11**). Vehicles wander the
+  connected streets, preferring to go straight 50% of the time at junctions,
+  U-turning at dead ends, and despawning if their street is removed. Cars
+  travel 0.86–1.28 tiles/s, trucks 0.66–0.88 and buses 0.72–0.92, multiplied by
+  1 / 2 / 2.7 at 1× / 2× / 3×. Trucks appear once industrial staffing exceeds 8;
+  buses appear once population reaches 240. Cars never collide with each other.
+- Each building seed chooses palette and silhouette variants deterministically.
+  Factories animate smoke puffs; trees and bushes sway; water sparkles and
+  pulses foam at the shoreline. There is no sound.
+
+## Interface
+
+| Region | What it holds |
+| --- | --- |
+| **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / Help / New buttons |
+| **Left toolbar** | Inspect, Road, Residential, Commercial, Industrial, Park, separator, Bulldoze; hotkey badges; hover tooltips with costs |
+| **Demand card** (bottom-left) | Vertical R / C / I bars with hover titles; compact on mobile |
+| **City status card** (bottom-right) | Current tier, next milestone, progress bar, "N to go" chip, advisor avatar + hint |
+| **Inspector** (top-right) | Context card for the selected tile; hides zoom controls while open; dismissed with ×, Esc, or choosing a tool |
+| **Zoom controls** (right-centre) | +, −, recenter |
+| **Ticker** (bottom) | "Hamlet Herald" badge, rotating single-line/2-line news, desktop shortcut hints |
+| **Toasts** (top-centre) | Up to three stacked notices (first ledger, tier-ups, not enough funds, new city); auto-dismiss after 5.2 s |
+| **Hover pill** | Follows the cursor over the map: tile summary in Inspect mode, or tool name + cost / reason / "Not enough funds" |
+| **Modals** | Budget, handbook (Help), and New City confirmation; blurred backdrop, focus on close button |
+
+The visual language is warm cream paper panels over a deep forest-green
+top/ticker (`#173f35` family), golden-amber primary buttons (`#f4c15d` /
+`#f0b143`), serif display headings (Iowan Old Style / Palatino / Book Antiqua /
+Georgia) and a rounded UI sans stack (Avenir Next / Segoe UI / Helvetica Neue /
+Nunito Sans / Arial). Zone and demand colors stay consistent everywhere:
+residential `#3f9f65`, commercial `#3f86c9`, industrial `#df9f35`, park
+`#3d8d59`, streets `#5b666d`, danger coral `#dd6d4c`.
+
+### Budget modal
+
+Shows revenue and expense line items, projected monthly balance, the property
+tax slider (5–15%) with a mood hint, and the recent-ledger bar chart. Slider
+changes apply immediately to the live simulation state, so the top-bar
+happiness, demand card and advisor update behind the modal before you close it.
+All numbers are rounded only for display.
+
+### Responsive breakpoints
+
+| Viewport | Changes |
+| --- | --- |
+| ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/New become icon-only |
+| ≤ 1080 px | Stat labels hidden, smaller brand/logo, goals card narrower, fewer ticker hints |
+| ≤ 860 px | City status/advisor card hidden, compact date, ticker hints hidden |
+| ≤ 760 px | Mobile layout: wrapping two-row top bar, horizontal bottom toolbar, compact demand card, no zoom buttons, 2-line ticker, inspector as a bottom sheet, single-column modals, touch-friendly hit areas |
+| ≤ 740 px height | Advisor hidden on desktop, tighter toolbar/demand card |
+| ≤ 650 px height | Demand card shifts beside the toolbar, ticker hints hidden |
+
+`prefers-reduced-motion` collapses CSS animations and transitions to near-zero.
+The canvas day/night, traffic, water and confetti motion are not yet gated by
+that preference.
+
+## Architecture
+
+`index.html` is a single strict-mode IIFE inside one `<script>` tag at the end
+of the body. Its banner comments number the major sections:
+
+1. **Helpers** — clamping, money formatting, cached color shading, seeded PRNG
+   (`mulberry32`), coordinate hashes (`hash2` / `hash3`), largest-remainder
+   apportionment.
+2. **Game data** — tool definitions and inline SVG icons, zone caps/names,
+   milestone tiers, months, terrain colors, and building/car palettes.
+3. **State and world generation** — 22 × 22 tiles, seeded coastline, BFS water
+   distances, decoration scatter, starter town, `resetGame(seed)`.
+4. **Economy and simulation** — land value, stats, occupancy, growth/upgrades,
+   budget, month settlement, tier milestones, advisor, auto-news, cars.
+5. **Camera and drawing utilities** — world/screen transforms, ISO inverse,
+   primitives, ground/water/road/zone rendering, trees, smoke, cylinders.
+6. **Building geometry and architecture** — windows, doors, awnings, balconies,
+   chimneys, roof signs, beacons; houses, apartments, shops, offices, towers,
+   factories.
+7. **Industry, parks, lamps and traffic** — park variants, lamp posts, smoke
+   stacks, silos, vehicle spawning/routing/hulls.
+8. **Scene rendering** — backdrop sky/stars/cloud sprite, night sky, slab
+   shadow and earth sides, ground pass, sorted structure/traffic pass, dusk and
+   night overlays, light pass, selection/hover previews, floaters and confetti.
+9. **HUD, tools and input glue** — DOM cache, toolbar, stat/demand/tier syncing,
+   ticker, toasts, hover pill, tool validation/application (`canApply`,
+   `applyTool`), inspector, modals, camera controls, Pointer Events, pinch,
+   keyboard, main loop, init.
+10. **Debug API** — `window.Hamlet`.
+
+### Rendering pipeline (Canvas 2D only)
+
+- One full-viewport `<canvas id="game">` with a backing store sized
+  `round(innerWidth × dpr) × round(innerHeight × dpr)`, `dpr = min(devicePixelRatio, 2)`,
+  drawn in CSS-pixel coordinates under a base DPR transform. All HUD, panels,
+  modals and toasts are DOM elements layered above it.
+- Projection: tile centre `x = (gx − gy) × 32`, `y = (gx + gy + 1) × 16`. The
+  inverse maps a world point back through `u = x/32`, `v = y/16 − 1`,
+  `gx = round((u + v)/2)`, `gy = round((v − u)/2)`. (`round`, not `floor`: tile
+  centres sit on integers.)
+- Each frame: clear → optional night/dusk sky backdrop → baked-soft cloud sprite
+  and stars → camera transform → slab shadow/sides → back-to-front ground, water,
+  road and zone pass → depth-sorted pass of buildings, parks, decorations, lamps
+  and vehicles → screen-space dusk/night overlays → lighting pass (re-fill lit
+  window polygons, then additive `screen` glow gradients for lamps, spill light,
+  headlights and beacons) → selected tile and tool hover preview → floating cost
+  and upgrade labels → confetti.
+- Depth for tile contents is `x + y + 1`; decorations add their local offset;
+  vehicles use continuous `px + py` so they interleave correctly with buildings.
+- Map slab has a 17-unit soil edge and a per-frame blurred drop shadow; water,
+  shore foam, cloud drift, roof smoke and tree sway are time-driven.
+- Render is `requestAnimationFrame`-driven; frame `dt` is capped at 0.05 s. The
+  simulation advances by whole days with up to four catch-up steps per frame.
+  No adaptive quality or performance governor exists.
+
+### Determinism and seeds
+
+- The default map uses `INITIAL_SEED = 20260421`, which deterministically fixes
+  the shoreline, water distances, tree/flower placement, starter building seeds
+  and therefore palette/variant choices and window lighting.
+- **New** generates a random seed and rebuilds the world and starter town.
+  Simulation day rolls for growth/upgrades and window lighting are hash-based;
+  vehicle spawning/routing, park variants, free-tree bulldozing and new-city
+  seeds use `Math.random`.
+- There is no save/localStorage layer. Every refresh starts from the seeded
+  starter town unless you press New.
+
+## Debug and test hook
+
+`window.Hamlet` is exposed after load for browser checks and the curious.
+
+| Member | Kind | Meaning |
+| --- | --- | --- |
+| `state` | live object | Full game state (`money`, `taxRate`, `speed`, `paused`, `day`, `month`, `year`, `dayCount`, `tool`, `stats`, `tierIndex`, `history`, `flags`, …) |
+| `tiles` | live array | 484 tile objects (`x`, `y`, `ground`, `deco` decoration list, `dev`, `lv`, `poll`, `wdist`, `seed`, …) |
+| `cars` | live array | Current vehicle records |
+| `camera` | live object | `{ x, y, zoom, fitZoom, target, userMoved }` |
+| `layout` | live object | `{ ax, ay, availW, availH, left, right, top, bottom }` safe-area anchors |
+| `modalMode` | getter | `null`, `'budget'`, `'help'` or `'newcity'` |
+| `TOOLS`, `ZONES`, `TIERS`, `DAY_SECONDS` | constants | Definitions used by the game |
+| `setTool(id, silent?)` | method | Select a tool (`inspect`, `road`, `R`, `C`, `I`, `park`, `bulldoze`) |
+| `canApply(tool, x, y)` | method | Returns `{ ok, cost, reason? }` for a tile |
+| `applyTool(tool, x, y)` | method | Validate, charge and apply a tool to one tile; returns boolean |
+| `simulateDay()` / `simulateDays(n)` | methods | Advance the simulation synchronously (useful for deterministic growth checks) |
+| `recomputeStats()`, `updateLandValues()`, `updateOccupancy()`, `syncHUD(force?)` | methods | Recompute derived state / refresh HUD |
+| `fitView(animate)`, `recenterView()`, `zoomStep(factor)` | methods | Camera controls |
+| `resetGame(seed)` | method | Rebuild the world and starter town with a seed; resets HUD/camera/modal |
+| `startNewCity()` | method | Same as confirming New with a random seed (plus welcome toast) |
+| `openBudgetModal()`, `openHelpModal()`, `openNewCityModal()`, `closeModal()` | methods | Open/close panels; modals pause simulation while open |
+| `showInspector(x, y)`, `hideInspector()` | methods | Open/close the inspector |
+| `setSpeed(1..3)`, `togglePause()` | methods | Time controls (same as top-bar buttons) |
+| `setSkyPhase(p)`, `setMoney(v)` | methods | Debug helpers to set the ambient day/night phase or treasury |
+
+`simulateDays`, `applyTool`, `setMoney`, `resetGame` and the camera getter
+mutate the live game; this is a debug surface, not a security boundary. See
+[PROMPT.md](PROMPT.md) for the full self-contained build specification and
+[AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
+
+## Verification notes
+
+Checked on **2026-12-21** in real **Windows Chrome 159.0.8154.59** through the
+global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
+`python3 -m http.server 8123`. No console messages or errors were emitted.
+
+- **Fresh load** (viewport 2048 × 962, DPR 1.25): title `Hamlet — A Tiny City
+  Builder`; API present; seed 20260421; fit zoom 0.8894. Initial HUD stats:
+  treasury $10,000, citizens 110, jobs 60 / 64, happiness 70%, demand 31 / 80 /
+  43, 18 streets, 2 parks, 23 buildings, 11 cars. Ticker reads the welcome line.
+- **Rename re-check** (2026-12-26, Windows Chrome 159.0.8154.108, 1026 × 772,
+  DPR 1.25): fresh load confirms title `Hamlet — A Tiny City Builder`, H1
+  `Hamlet`, ticker badge `Hamlet Herald`, Help title `How to grow Hamlet`,
+  `window.Hamlet` present (no `window.Pocketburg`), starter tier `Settlement`
+  (`tierIndex` 1), and baseline stats unchanged (110 pop, 60 / 64 jobs, 70%
+  happy, demand 31 / 80 / 43, 18 streets, 2 parks, 23 buildings, 11 cars). No
+  console messages or errors.
+- **Budget:** modal opened successfully with revenue +$528 (R $317, C $95,
+  I $117), expenses −$133 (streets $32, parks $20, services $81), balance
+  +$395 / month and "Next ledger in 30 days". Moving the slider to 13% changed
+  happiness to 62%, demand to 27 / 77 / 41, and the projected balance to
+  +$630 / month with the "steep" hint; returning the slider restored 9%.
+- **Pointer flow:** after pressing the Road toolbar button, synthetic
+  PointerEvents dragged from tile (5,11) to (2,11), spending $80 and creating
+  4 road tiles. Pressing `3` and dragging (4,10) → (2,10) spent $30 and created
+  3 Residential zones with 0 waiting parcels. `1` + click on (8,10) opened the
+  inspector for "Cottages" (Land value 67 / 100, Connected, city tax ~$17 /
+  month); `7` + click cleared a zoned tile for $4.
+- **Growth fixture:** reset, then 11 extra road tiles and 14 R + 8 C + 4 I zones
+  ($480) via `Hamlet.applyTool`; after `simulateDays(30)` → 42 buildings,
+  pop 210, jobs 115 / 170, happiness 67%, money $10,837, tier Village, ledger
+  [817]. After 60 more days → 49 buildings, pop 304, jobs 167 / 204, happiness
+  65%, money $13,288, tier Village, ledgers [1251, 1200, 817]. This confirms
+  growth, staffing, upgrades, budget settlement and the tier grant path.
+- **Visual checks:** desktop screenshots inspected for the starter town at fit
+  zoom, zoomed daytime town, dusk/night lighting with stars and lit windows,
+  Budget modal, handbook modal, hover pill/tool preview, inspector card and the
+  night sky. No blank canvases or layout collisions were seen on desktop.
+- **Mobile emulation:** 390 × 844 at DPR 2 (`mobile, touch`) loads without
+  console errors and applies the ≤760 px rules (wrapped top bar, bottom toolbar,
+  compact demand card, hidden City status and zoom controls, 2-line ticker).
+  Known issues measured there are listed below.
+
+**Not verified:** physical touch devices, screen-reader traversal, frame-rate /
+long-session performance profiling, or browsers other than Chrome.
+
+## Known limitations
+
+- **Phone portrait layout is best-effort, not mobile-first.** At 390 × 844 the
+  fit zoom clamps at 0.32, so the 22 × 22 map spans roughly x = −30 to 420 and
+  is cropped about 30 px per side. The compact Demand card also overlaps the
+  right edge of the bottom toolbar by about 14 px. Landscape tablets/desktops
+  are the intended targets; fixing `computeFit()` / mobile dock CSS is the first
+  mobile task (see AGENTS.md).
+- **No persistence.** Refresh, closing the tab, or confirming **New** discards
+  the current town. There is no save slot or undo history.
+- **One-tile brush only.** There are no drag-rectangle fills or multi-tile
+  brushes; changing zone type requires painting over an undeveloped parcel or
+  bulldozing it.
+- **No audio**, by design in this version.
+- **No performance telemetry or adaptive quality.** The slab drop shadow uses a
+  per-frame `ctx.filter = 'blur(16px)'` pass; it looked fine in Chrome desktop
+  checks but has not been profiled on low-end hardware or high-DPR screens.
+  `prefers-reduced-motion` only disables CSS animations, not canvas ambience.
+- **No security or anti-cheat boundary.** `window.Hamlet` exposes live
+  objects and mutation helpers for debugging; single-player only.
+- **Total conversion on New.** The New City confirmation replaces the current
+  game immediately; there is no "save current city" option.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 niuqsoj.

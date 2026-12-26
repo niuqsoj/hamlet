@@ -1,0 +1,439 @@
+# AGENTS.md — Hamlet
+
+Working notes for coding agents on **Hamlet**, a cozy single-file isometric
+city builder. `README.md` is the player/maintainer guide; `PROMPT.md` is the
+maintained, self-contained build/recreation specification; this file records
+the invariants, gotchas, source map and verification checklist that are easy to
+break.
+
+## Documentation sync
+
+The three Markdown documents have distinct roles and must stay consistent with
+`index.html` and with each other:
+
+- `PROMPT.md` — maintained, self-contained specification: product rules, exact
+  dynamics/formulas, UI behavior, test-hook contract and acceptance fixtures.
+  It must never drift into a historical prompt log.
+- `README.md` — player/maintainer overview: run steps, controls, systems,
+  architecture, debug hook, verification log with measured numbers, known
+  limitations.
+- `AGENTS.md` — this file: invariants, mobile/runtime gotchas, source map,
+  "when you change X update Y" matrix and the agent verification checklist.
+
+When you change gameplay constants or formulas, `window.Hamlet`, controls,
+layout/breakpoints, copy/UI flow, deliverables or visuals, update every affected
+section in **all three** documents in the same change. If a measured check
+changes, re-run it and update the verification notes in `README.md` and the
+fixture/acceptance numbers in `PROMPT.md`; never leave stale numbers. Record the
+verification date and browser build.
+
+## Commands
+
+There is no build step, package manager, test runner or generator script in this
+repository. Run and verify `index.html` directly.
+
+| Task | Command |
+| --- | --- |
+| Serve locally | `python3 -m http.server 8123` from the repo root, then open `http://localhost:8123/` |
+| Syntax-check inline JS | `awk '/^<script>$/{f=1;next} /^<\/script>$/{f=0} f' index.html > /tmp/hamlet.js && node --check /tmp/hamlet.js` |
+| Check for external requests/assets | `grep -n -e 'fetch(' -e 'XMLHttpRequest' -e 'localStorage' -e 'AudioContext' -e '@import' -e 'url(' index.html` (expect no matches; the favicon is an inline `data:image/svg+xml` URI) |
+| Browser preflight | `~/.config/opencode/skills/chrome-webgpu-verify/scripts/preflight.sh` |
+| Browser automation | Global `chrome-devtools` MCP server (Windows Chrome via `wsl-chrome-bridge`; see checklist below) |
+
+- Files in the project root: `index.html`, `README.md`, `PROMPT.md`,
+  `AGENTS.md`, `LICENSE`. Do not add build scripts, lockfiles, dependencies or
+  extra runtime assets unless the task explicitly expands scope, and then
+  update all three docs.
+- Use the global `chrome-devtools` MCP, never a project-local server. If its
+  preflight fails, report the missing step instead of claiming real-browser
+  verification.
+
+## Project map
+
+Everything ships in `index.html` (~4.5k lines; ~3.2k lines of JS). The inline
+`<script>` is one strict-mode IIFE closed at the very end; keep it that way.
+
+| Part | Responsibility |
+| --- | --- |
+| `<style>` block | Design tokens, top bar, toolbar, Demand/Status cards, inspector, zoom controls, ticker, hover pill, toasts, Budget/Help/New City modals, animations, responsive breakpoints (`1280 / 1080 / 860 / 760 px`, `max-height 740 / 650`), reduced-motion CSS |
+| `<body>` markup | `<canvas id="game">` plus `#ui`: `#topbar`, `#toolbar` (filled by JS), `#demandCard`, `#goalsCard`, `#inspector`, `#zoomControls`, `#ticker`, `#toasts`, `#hoverTip`, `#modalRoot` |
+| `1. Helpers` | `clamp`/`lerp`, money formatting, cached `shade`/`rgba`, `mulberry32`, `hash2`, `hash3`, largest-remainder `apportion` |
+| `2. Game data` | `TOOLS` + inline SVG icons, `ZONES` caps/names/blurbs, `TIERS`, months/seasons, terrain `C` colors, building/car palettes, confetti colors |
+| `3. State & world generation` | Constants (`W/H/HW/HH`, `LABOR_RATIO`, `SKY_CYCLE`, `DAY_SECONDS`, `INITIAL_SEED`), module-level state/camera/input vars, tile helpers, `generateWorld`, `computeWaterDistances`, `buildStarterTown`, `resetGame` |
+| `4. Economy & simulation` | `updateLandValues`, `recomputeStats`, `updateOccupancy`, `growCity`, `computeBudget`, `settleMonth`, `advanceCalendar`, `simulateDay`, `checkMilestones`, `getAdvice`, `maybeAutoNews` |
+| `5. Camera & drawing utilities` | `w2s`/`s2w`/`screenToTile`, `makeP`, polygons/lines/circles, diamond helpers, `computeSky`, light collectors, `pushWindowLight`/`pushGlow` |
+| `6. Ground, roads, zones & nature` | `drawGround` (grass/sand/water/foam), `drawRoad`, `drawZone`, tree/bush/rock/flower drawing, `drawSmoke`, `drawCylinder` |
+| `7. Building geometry helpers` | Face math (`fpt`, `faceQuad`, `faceBand`, `faceLine`), shadow/walls/roof helpers, window grids, doors, awnings, balconies, AC, roof signs, beacons |
+| `8a. Houses & apartments` | `drawHouse`, chimney, `drawCottageTile`, `drawApartmentTile` |
+| `8b. Shops, offices & towers` | `drawShopTile`, `drawOfficeTile`, `drawTowerTile` |
+| `8c. Industry, parks, lamps & traffic` | `drawFactoryTile`, `drawLampAt`, park helpers, `drawParkTile`, `drawBldg` dispatch + cut-off badge |
+| `9. Vehicles` | `carPos`, `pickNextRoad`, `spawnRoadTiles`, `targetCarCount`, `syncCars`, `updateCars`, `convexHull`, `drawVehicle` |
+| `10. Scene rendering` | Cloud sprite/backdrop, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
+| `11. HUD, ticker, tools & tools application` | DOM cache/build toolbar, `setTool`, HUD sync, time UI, ticker, toasts/floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` |
+| `12. Inspector & modals` | Inspector rendering, modal infrastructure, Budget/Help/New City HTML, `updateBudgetModal`, `startNewCity` |
+| `13. Camera, input & main loop` | `computeLayout`/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers, pinch/pan/stroke, keyboard, event binding |
+| `14. Main loop` | `updateCameraKeys`/`updateCameraTarget`/`updateAmbient`, `frame`, `init`, `window.Hamlet` debug API |
+
+DOM lookups are centralized in `cacheDom()` (an IDs array). If you add or
+rename an element in the markup, update that list and any modal IDs used by
+`updateBudgetModal` / handlers.
+
+## Non-negotiable invariants & gotchas
+
+### File, network and runtime
+
+- **Single file, single strict IIFE, no dependencies, no build.** No modules,
+  imports, frameworks, external fonts, external images, audio files, analytics or
+  network calls. System font stacks and inline SVG only. The favicon is an inline
+  `data:image/svg+xml` URI; keep it so `/favicon.ico` is never requested.
+- **No persistence, no audio.** Refresh resets to seeded starter town. New City
+  randomises. Do not add localStorage or AudioContext unless the product scope
+  changes and all docs/tests follow.
+- RequestAnimationFrame loop; frame `dt` capped at **0.05 s**; up to **4**
+  simulation-day steps per frame. No adaptive quality/FPS governor exists.
+- Canvas backing store is `round(innerWidth × dpr) × round(innerHeight × dpr)`
+  with `dpr = min(devicePixelRatio, 2)`. All drawing uses CSS pixels under
+  `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` at the start of `renderScene`.
+
+### Geometry and camera
+
+- Grid `22 × 22`, `HW = 32`, `HH = 16`; tile centre world
+  `(x − y) × 32, (x + y + 1) × 16`; local point `P(dx,dy,z)` adds
+  `((dx − dy) × 32, (dx + dy) × 16 − z)`.
+- **`screenToTile` must use `Math.round`, not `Math.floor`.** The inverse
+  coordinates `u = x/32`, `v = y/16 − 1`, `fx = (u+v)/2`, `fy = (v−u)/2` place
+  tile centres on integers while each diamond spans `[x−0.5, x+0.5] × [y−0.5, y+0.5]`.
+  `floor` shifts the hotspot by half a tile and breaks clicking/hovering near
+  tile centres. There is history here: tests caught this via off-by-one tile
+  paints.
+- Fit bounds are **worldW 1464, worldH 899, centre (0, 310)**;
+  `fitZoom = clamp(min(availW / 1464, availH / 899), 0.32, 1.25)`.
+  Zoom limits: `min = max(0.30, fitZoom × 0.55)`, `max = 2.7`. Camera clamps
+  `x ∈ [−884, 884]`, `y ∈ [−200, 834]`. Manual pan/zoom cancels `cam.target`
+  and sets `cam.userMoved = true`; recenter clears it and animates via
+  `fitView(true)`. Layout anchors come from `topbar`/`ticker` bounding rects
+  (safe-area top = `topbar.bottom + 10`, bottom = `ticker.top − 10`, desktop
+  margins 82/18; `<760 px` width margins 12/12).
+- Pointer routing: mouse right/middle button pans; left button builds/inspects;
+  touch one-finger builds/inspects, two pointers pinch/pan. Off-map drag resets
+  `stroke.last = null` so re-entry doesn't connect a long line; Bresenham fill
+  covers skipped tiles. `setPointerCapture` is wrapped in try/catch for synthetic
+  events.
+- Wheel zoom and pinch must keep the world point under the cursor/midpoint
+  fixed. Wheel events with `deltaMode === 1` multiply `deltaY` by 18 before
+  clamping.
+
+### World, state and simulation
+
+- `INITIAL_SEED = 20260421`. `resetGame(seed)` rebuilds the world, starter town,
+  clears cars/floaters/confetti/feed/selection/stroke/pointers, resets sky phase
+  to 0.36, runs land+stats+occupancy twice, sets `tierIndex` silently, spawns
+  cars, seeds feed, closes modal/inspector, resets tool to Inspect, fits camera
+  and syncs HUD. Keep this ordering when editing init/reset.
+- Starter town must keep baseline: 18 streets, 2 parks, 23 buildings (13 R1,
+  2 R2, 4 C1, 3 I1, 1 I2) → after initial settle **110 pop, 60/64 jobs, 70%
+  happy, demand 31/80/43, 11 cars, land-value avg 48**. Broken starter coords
+  or capacities shift every fixture and screenshot.
+- **Zone keys vs demand keys:** zones are `'R'|'C'|'I'`; `stats.demand` keys are
+  lowercase `r/c/i`. Every lookup from a zone/building must use
+  `demand[d.zone.toLowerCase()]` (growCity, inspector note, tile summary). A
+  mismatched key yielded `undefined` and silently stopped all growth in an
+  earlier build — check this first if buildings never develop.
+- Per-day order in `simulateDay` matters: recompute stats → update occupancy →
+  update land values → recompute stats → grow/upgrade → recompute on change →
+  `dayCount++` → advance calendar → recompute → settle month if closed → sync
+  cars → check milestones → maybe auto-news → refresh inspector/HUD.
+- **Growth and upgrades are hash-deterministic**, keyed on `dayCount`/`dayCount+1`,
+  tile coordinates and zone/seed. Do not swap in `Math.random` or change hash
+  inputs without re-measuring the fixtures in `PROMPT.md` §3/§9 and README's
+  verification notes. `Math.random` is only for vehicles, park seed/variant
+  choice, New City seed and similar non-economic choices.
+  - New development: `p = (0.018 + 0.115 × (dem − 24)/76) × (0.82 + lv/280)` for
+    adjacent-road zones with demand > 24; hash
+    `hash3(dayCount + 1, x×131 + y×17, zone.charCodeAt(0)×7)`.
+  - Upgrades: L1→L2 needs demand > 46, lv ≥ 36, fill ≥ 0.70; L2→L3 needs demand
+    > 56, lv ≥ 58, fill ≥ 0.78, pop ≥ 100; hash
+    `hash3(dayCount×3 + 11, x×197 + y×29, seed & 0xffff)`. Seeds re-roll via
+    LCG `(seed×1664525 + 1013904223) >>> 0`.
+- Fixtures pinned by tests (reset immediately followed by `simulateDays`, no
+  real-time ticks in between):
+  - Expansion scenario (11 roads + 14 R + 8 C + 4 I zones; $480): after 30 days
+    buildings 42, pop 210, jobs 115/170, caps [244, 98, 72], happy 67%, demand
+    46/100/63, tier 2, money $10,837, ledgers [817]; after 90 days buildings 49,
+    pop 304, jobs 167/204, caps [304, 132, 72], happy 65%, demand 40/100/94,
+    tier 2, money $13,288, ledgers [1251, 1200, 817].
+  - Untouched starter after 30 simulated days: 5 upgrades, caps [130, 48, 40],
+    pop 116, jobs 63/88, happy 70%, demand 46/71/49, money $10,422.24, one ledger
+    (revenue $558, expenses $135, net +$422).
+  If you change formulas/constants, either update these exact fixtures (and all
+  three docs) or restore behavioral parity.
+- Occupancy uses largest-remainder `apportion`: residents move 24%/day toward
+  `min(resCap, floor(jobCap/0.55) + 4)` (leave 8%/day if above); jobs fill
+  32%/day toward `min(jobCap, floor(pop×0.55))` (cut 10%/day if above). Active
+  buildings only; `noRoad` buildings keep stored `fill` but are excluded from
+  capacity, pop, jobs and tax. `s.buildings` (expense base) counts **all**
+  buildings including cut-off ones; `activeBuildings` does not.
+- Land values/pollution: base 41, sand −3, water `+2.4×(4−wdist)`, parks
+  `min(26, Σ26×(1−d/5))` for Chebyshev d ≤ 4, wild oaks/pines within Chebyshev 2
+  `+min(4, 0.8×n)`, industry pollution as spec, adjacent road +2, clamp 6–100.
+  Call `updateLandValues()` after every tile-dev mutation (via
+  `afterWorldChange()`) and in `simulateDay` before/after growth. `t.poll` feeds
+  happiness and inspector.
+- Budget factors **32 / 44 / 36** (R pop, C staff, I staff) and tax-rate math
+  appear in `computeBudget()` **and** the inspector building "City tax" estimate
+  in `renderInspector()` — change together. Upkeep **$1.80** road and **$10**
+  park likewise appear in budget and inspector rows. Services expense is
+  `24 + pop×0.35 + allBuildings×0.8`.
+- Months are always 30 days; `advanceCalendar` closes the previous month when
+  day increments past 30. `settleMonth` uses the current stats/budget; keep
+  `history` newest-first capped at 6 (the modal reverses it for display).
+- Milestones: `tierIndex` is monotonic and silent at reset (starter = Settlement,
+  index 1, no grant). Each played tier-up loops, adds `250 × tierIndex`, fires
+  150 confetti, shows a gold toast and pushes news. `checkMilestones(true)` only
+  updates `tierIndex`. Tier thresholds: 0/50/160/350/750/1400.
+- Advisor double duty: `getAdvice()` is called from `syncHUD` and uses
+  `S.tipIndex`/`dayCount` for rotating tips. Auto-news every 9th day increments
+  `tipIndex`. Keep demand/happiness priority logic and docs in sync.
+
+### Tools, money and world changes
+
+- `canApply(tool, x, y)` is the single validity source for hover previews, hover
+  pills, click handlers and debug calls. `applyTool` re-checks, checks funds and
+  only then mutates. Rules: land only; road/park can replace an undeveloped
+  zone; zones can repaint a different undeveloped zone; buildings/roads/parks
+  cannot be overwritten; bulldoze removes development $4 or wild deco $2.
+- `warnNoFunds` sets `stroke.blocked = true` and throttles a toast to 1.6 s.
+  Keep this so dragging doesn't spam toasts or mutate after money runs out.
+- `afterWorldChange()` runs `updateLandValues → recomputeStats → syncCars →
+  refreshInspector → syncHUD`. Use it for every tile mutation outside
+  `simulateDay` (which recomputes in its own order). Skipping it leaves stale
+  stats, cars, inspector and HUD.
+- Tool button switching: `setTool(id, silent)` updates `.active`,
+  `aria-pressed`, ends an active stroke, hides inspector if not Inspect, updates
+  cursor and hover preview. Toolbar buttons are built in `buildToolbar()` from
+  `TOOLS`; do not hard-code a second copy of the tool list in markup.
+
+### Rendering
+
+- `renderScene` order is fixed: DPR transform + clear → deep-sky/dusk backdrop
+  fill → `drawBackdrop` (stars + cloud sprite) → save + camera → slab shadow and
+  sides → ground/water/road/zone pass back-to-front → sorted drawables
+  (buildings, parks, decos, lamps, cars; sort by `d` then `sx`) → restore →
+  dusk/night full-screen overlays → save + camera + lighting pass (lit-window
+  polygon fills with globalAlpha then additive `screen` glow gradients) →
+  restore → save + camera for selected tile & hover preview → restore → floating
+  labels → confetti.
+- `frameLights` is cleared at the top of each frame, **after** `computeSky()`
+  and before world drawing. `pushWindowLight`/`pushGlow` are no-ops outside
+  night, so moving these calls or `computeSky` changes what lights up. Lit
+  windows use `hash3(seed, windowId, 77) < litProbability`; keep hashes
+  deterministic and stable so seeds keep their look.
+- Drawable depth: tile content = `x + y + 1`; decorations = base + local
+  `ox + oy`; cars = continuous `px + py` (from `carPos`). Park draw depth is
+  base + 0.03, road lamps base + 0.05 (only road tiles where
+  `(x*3 + y*5) % 4 === 0`). Do not draw cars or buildings in ground pass.
+- Ground pass loops diagonals `s = 0..W+H−2`; structures use the `drawables`
+  sort. Ground tile fill is expanded slightly + stroked to hide diamond seams.
+- `computeSky` formulas: 175 s loop, phase 0.36 start, `night = 1 −
+  smoothstep(−0.30, 0.14, sun)`, `dusk = clamp(1 − |sun|/0.34, 0, 1)`. World
+  night overlay and sky gradients are applied **after** world drawing; window
+  re-lighting happens after that. Don't apply overlays before windows or lights
+  will dim to nothing.
+- Backdrop cloud sprite (`getCloudSprite`) is a baked 420×170 offscreen canvas
+  with `filter = 'blur(14px)'`; drawing without re-blurring each frame is
+  intentional. `drawMapSlab` does use one per-frame `ctx.filter = 'blur(16px)'`
+  shadow pass — note this if profiling performance.
+- Procedural architecture relies on `makeP` closures passed to draw helpers;
+  tile-local coordinates are in tile units (`±0.5` edge). Keep shadow, walls,
+  top/roof, windows, roof clutter drawing order as existing functions do.
+- `drawVehicle` projects a rotated local box via `Q(a,b,z)` and `convexHull`
+  because vehicles travel in both grid axes. Windscreen overlay uses
+  `faceQuadLocal`; depth order must be preserved or vehicles will z-fight with
+  buildings.
+- Cloud/stars use `hash2`, not state; avoid adding mutable per-frame allocations
+  in hot loops unless measured.
+
+### UI/state coupling
+
+- **Modals freeze simulation and cars; ambient time does not stop.**
+  `frame()` checks `!modalMode` before day ticks and calls `updateCars(dt)` only
+  when no modal is open; `updateCars` returns early when `state.paused`. Sky,
+  water, sway, floaters and confetti keep updating. Keep this contract; tests
+  rely on modals opening without immediately changing stats.
+- `openModal(html, mode)` replaces `#modalRoot` content, adds `.open`, sets
+  `aria-hidden=false`, ends strokes, hides hover pill and focuses `.modal-close`.
+  `closeModal()` sets `modalMode = null` **before** calling `syncHUD(true)` —
+  preserve this to avoid `syncHUD → updateBudgetModal` touching a closed DOM.
+- `syncHUD` updates stat text/cache, demand bar heights, date/season, time
+  button active states, tier card, progress widths, advisor HTML, hover pill and
+  calls `updateBudgetModal()` whenever `modalMode === 'budget'`. Tax slider
+  handler: set `state.taxRate` → `recomputeStats()` → `refreshInspector()` →
+  `syncHUD(true)` → `updateBudgetModal()`. Keep budget `bm*` element IDs and
+  `updateBudgetModal` selectors in sync with the modal HTML.
+- `resetHudCache()` clears cached `_txt`/`_html` on elements so a reset/reload
+  repaints text even when values repeat. If you add HUD text elements, add them
+  to `cacheDom`, `syncHUD`, and the cache reset list.
+- Inspector shows/hides via `.hidden` class (`visibility:hidden` + fade/slide).
+  Zoom controls rely on DOM order and the CSS sibling rule
+  `#inspector:not(.hidden) ~ #zoomControls`; keep `#inspector` before
+  `#zoomControls` in the markup and hidden class semantics intact.
+- Pointer/keyboard events: `Escape` priority = modal → inspector → reset tool to
+  Inspect. Shortcuts are disabled while modal open or when focus is an
+  input/textarea/select. `H`/`?` opens Help; `Space` toggles pause even after
+  clicking buttons (Enter still activates focused buttons for keyboard users).
+- Ticker new items show immediately and fade via `.swap` + 175 ms timeout;
+  auto-rotate every 8.5 s in `frame()`. Toasts are DOM nodes removed after 5.2 s
+  + 0.3 s exit; max 3. Floaters/confetti are canvas arrays updated in
+  `updateAmbient(dt)` with ambient time.
+- `syncCars` is called after world changes, on reset (with `initial = true`) and
+  every simulated day; it is not called every frame. Cars on removed roads are
+  filtered/culled; `updateCars` walks segments with a 6-iteration guard.
+- Modal copy references exact button labels (`Back to the city`, `Got it,
+  Mayor`, `Keep my city`, `Found a new city`) and cost/tax strings. Help and
+  Budget text are documentation-of-record for players; update them when
+  mechanics change.
+
+### Mobile and responsive gotchas
+
+- Breakpoints: 1280 (compact top bar/icon buttons), 1080 (stat labels hidden,
+  goal card narrower, fewer hints, toolbar top 92), 860 (hide goals/advisor,
+  hide season, ticker hints hidden), 760 (mobile: wrapping top bar, bottom
+  horizontal toolbar, compact demand card, hidden zoom controls, bottom-sheet
+  inspector, two-line ticker, single-column modals, tool tooltips disabled),
+  height 740 & ≥761 (advisor hidden, smaller controls), height 650 (demand card
+  left 78, hide hints), `prefers-reduced-motion` (CSS only).
+- Known phone-portrait issues (do not claim mobile-first without fixing):
+  - 390 × 844 emulation: `computeFit()` clamps zoom at 0.32, so the map spans
+    roughly x = −30..420 and is cropped ~30 px per side. A real fit would allow
+    lower zoom (e.g. fit to width) or a responsive world scale; changing
+    `computeFit` affects desktop fit and the README baseline, so re-verify both.
+  - The compact `#demandCard` (right 8, width 92) overlaps the bottom
+    `#toolbar` (left 8, width ~297) by ~14 px at 390 px width. Needs a mobile dock
+    layout (e.g. reserve grid columns or move demand above the dock).
+- Touch has no one-finger camera pan; two-finger pinch/pan is the only way to
+  move the camera. Tooltips/toolbar labels are hidden under 760 px, so tool cost
+  information is only in Help/Budget copy on phones.
+- Layout fit reads live DOM rects of topbar/ticker, so wrapping topbar height
+  on narrow screens automatically updates the safe area; don't hardcode desktop
+  pixel positions in `computeLayout`.
+- `prefers-reduced-motion` currently only neutralizes CSS transitions; canvas
+  ambience (water, clouds, stars, smoke, sway) still runs. Any improvement
+  should be documented in README's limitation list and verified visually.
+
+### Debug API & persistence
+
+- `window.Hamlet` is assembled at the end of the script after `init` is
+  defined. Getters return live objects (`state`, `tiles`, `cars`, `camera`,
+  `layout`); `modalMode` returns `null | 'budget' | 'help' | 'newcity'`.
+- `simulateDay()` has all side effects of a real tick (feed, toasts, confetti,
+  milestone grants, daily car sync, inspector/HUD refresh). `simulateDays(n)`
+  calls `simulateDay()` n times and then `syncHUD(true)`. Synchronous batches
+  can stack toasts whose dismissal timers are real-time, and confetti launches
+  can build up; that is expected in debug fixtures.
+- `applyTool` via the API still charges money and calls `afterWorldChange`.
+  Fixture tests expect `resetGame(20260421)`, then manual `applyTool` calls, then
+  `simulateDays` with no real-time ticks in between (pause or call promptly).
+- `resetGame(seed)` uses `seed >>> 0 || INITIAL_SEED`; `startNewCity()` picks
+  `(Math.random() * 0x7fffffff) | 0`, resets and shows the "A fresh start" toast.
+  Neither persists anything. `setMoney(v)` only updates money + HUD. `setSpeed`
+  unpauses. `togglePause` respects modals.
+- The API is intentionally not a security boundary. Do not expose new mutators
+  casually; if you add one, document it in all three docs and the README table.
+
+## When you change X, update Y
+
+| Change | Required companions |
+| --- | --- |
+| Tool cost/validity/hotkeys/tool order | `TOOLS`, `canApply`/`applyTool`, `buildToolbar`, Help copy + controls, Budget footnote, README tool table, PROMPT §5, this file |
+| Zone caps/names/colors | `ZONES`, starter capacities baseline, growth/demand fixtures, inspector text, PROMPT §3/§6/§7, README tables, AGENTS fixtures |
+| Land-value/pollution/happiness/demand formulas | `updateLandValues`/`recomputeStats`/`growCity`, `getAdvice`, inspector, fixtures in PROMPT §3/§9 + README verification log, palette/labels in docs |
+| Budget revenue/expense factors or tax behavior | `computeBudget`, `settleMonth`, inspector tax estimate + upkeep rows, Budget modal copy, README "Monthly ledger", PROMPT §3/§6.7, verification numbers |
+| Growth/upgrade probabilities or hash inputs | `growCity`, both fixtures (expansion + untouched starter), PROMPT §6.6/§9, README verification notes, AGENTS fixtures |
+| Tier thresholds/grants/names/icons | `TIERS`, `checkMilestones`, status card, PROMPT table, README table, fixtures (tier index/money) |
+| Starter town layout/counts/seeds | `buildStarterTown`, baseline stats in PROMPT §3, README at-a-glance/verification, AGENTS invariants; re-verify screenshots |
+| Car target/types/speeds | `targetCarCount`/`syncCars`/`updateCars`/`drawVehicle`, README traffic section, PROMPT §6.10, verification baseline cars count |
+| Sky cycle/lighting/overlay order | `computeSky`/`renderScene`/`drawBackdrop`/light collectors, PROMPT §6.1/§7.1, README day/night section, visual screenshots |
+| UI markup/IDs/events | matching CSS + `cacheDom` + handlers + modal IDs, Help/README controls, responsive checks |
+| Responsive CSS/layout | `computeLayout`/`computeFit`, README breakpoint table + known limits, PROMPT §4.3/§7.4, AGENTS mobile gotchas; re-measure 390×844 |
+| Debug API members or reset flow | end-of-file `window.Hamlet`, README API table + verification, PROMPT §8/§9, this file |
+
+## Browser verification checklist
+
+Use the global `chrome-devtools` MCP server backed by `wsl-chrome-bridge`
+(Windows Chrome). The Chrome WebGPU verification skill describes the bridge and
+preflight:
+
+1. **Preflight** (in WSL):
+   `~/.config/opencode/skills/chrome-webgpu-verify/scripts/preflight.sh`.
+   All checks must be `ok` (PowerShell mount, bridge, MCP connected, Windows
+   Chrome). If the PowerShell mount is missing after a WSL restart, run
+   `scripts/mount-powershell.sh`; don't work around it with another browser and
+   claim real-Chrome results.
+2. **Serve** the repo over HTTP on a known free port (`python3 -m http.server
+   8123` from `/home/deimos411/workspace/thincity`). Use a port not owned by
+   another project; confirm via the page title and `window.Hamlet` that the
+   served app is this project, not another app on a busy port. Stop leftover
+   servers you started when done.
+3. **Get a fresh page id** with `list_pages` immediately before browser actions;
+   bridge restarts invalidate old ids. Use `navigate_page` with an explicit
+   `pageId`, then wait inside `evaluate_script` (page timers) — Code Mode
+   `execute` has no `setTimeout`/sleep. If testing mobile, clear overrides with
+   `emulate({pageId})` afterwards.
+4. **Load check:** poll inside the page until `window.Hamlet?.state` exists;
+   wait ~1 s for the loop. Verify title, no console messages/errors via
+   `list_console_messages`, viewport, DPR, layout, camera zoom, seed and stats.
+   Baseline expected: pop 110, jobs 60/64, happy 70, demand 31/80/43, cars 11,
+   money 10000, buildings 23, roads 18, parks 2. Freeze time (`state.paused =
+   true`) for deterministic fixtures.
+5. **Interaction checks** via `evaluate_script` (synthetic `PointerEvent`s on
+   `#game` work; compute tile centres from `Hamlet.layout`/`camera`:
+   `sx = layout.ax + (worldX − cam.x) × cam.zoom`, same for y, and keep in mind
+   synthetic `clientX` is rounded — target the exact tile centre math, and the
+   handler rounds inverse coordinates):
+   - select tools via toolbar click and number keys; drag roads/zones; check
+     deducted money and tiles; inspect a tile; bulldoze.
+   - open Budget/Help/New; check labels and slider update (13% → happy 62,
+     demand 27/77/41, net +$630; back to 9% → baseline).
+   - verify modal open freezes cars/day timer and closing resumes.
+6. **Deterministic simulation fixtures** (fresh `resetGame(20260421)` +
+   `simulateDays(n)`, no real-time ticks in between) — see exact values in
+   PROMPT §3/§9 and README verification log. Compare programmatically against
+   expected numbers rather than eyeballing HUD.
+7. **Visual screenshots:** real Windows Chrome screenshots must be non-blank and
+   visually plausible. Capture at least the desktop fit view, a zoomed daytime
+   town, dusk and deep-night (`setSkyPhase(0.8)`, verify navy sky + stars + lit
+   windows + lamps), Budget modal, Help modal, inspector + hover pill/preview,
+   and one narrow emulated viewport. Check for layout collisions (topbar,
+   floater/cloud overlap, modal scroll) and no console errors.
+8. **Mobile emulation check:** `emulate({pageId, viewport:"390x844x2,mobile,touch"})`,
+   reload, wait, verify responsive rules, then record known measured caveats
+   (map clipping and demand/toolbar overlap) rather than treating desktop
+   screenshots as phone verification. Clean up the emulation override.
+9. **Update docs:** if behavior or numbers changed, edit README/PROMPT/AGENTS
+   together, including the verification date/browser/measured values. Run the
+   JS syntax check after any script edit and inspect `list_console_messages`
+   before declaring success.
+10. **Cleanup:** close test pages you opened (`close_page` if available) or
+    leave only the user's original tab; stop local servers you started if they
+    are no longer needed. Don't kill the user's normal Chrome profiles.
+
+Last verified with this checklist: **2026-12-21**, Windows Chrome **159.0.8154.59**
+via `wsl-chrome-bridge`, fresh load at 2048 × 962 DPR 1.25 and emulated
+390 × 844 DPR 2 mobile/touch; no console messages or errors. Not yet verified:
+physical touch hardware, FPS/long-session performance, non-Chrome browsers.
+
+## Known limitations and follow-ups
+
+- **Mobile polish** is the main open UI task: fix the 0.32 fit-zoom clamp clipping
+  at 390 px width and the Demand/toolbar overlap without regressing desktop fit
+  or baseline values; then add a physical-phone check.
+- **No persistence or undo.** New City confirms and immediately replaces the
+  current town; no save slots or localStorage.
+- **No performance telemetry.** No adaptive quality, no FPS sampling in-game, no
+  measured low-end benchmark. The per-frame slab shadow blur and full-scene
+  redraw are the first profile targets. Do not claim FPS results without a
+  foreground-window measurement.
+- **Reduced-motion** only covers CSS; canvas ambience keeps running.
+- **No audio.** Intentional for this scope.
+- **Chrome-only verification.** Desktop checks are real Windows Chrome; other
+  engines and screen readers are untested.
