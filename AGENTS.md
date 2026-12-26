@@ -76,7 +76,7 @@ Everything ships in `index.html` (~6.5k lines; ~5.1k lines of JS). The inline
 | `10. Scene rendering` | Cloud sprite/backdrop, `drawWeatherBackdrop`/`drawWeatherVeil`/`drawWeatherFx`, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
 | `11. HUD, ticker, tools & tools application` | DOM cache (`btnMute`, `btnFullscreen`, `btnOptions`), `buildToolbar`/`syncToolButtons`, HUD sync, time UI, fullscreen toggle (`fullscreenElement`, `fullscreenSupported`, `toggleFullscreen`, `refreshFullscreenUI`), structured ticker (`newsFeed` objects), toasts (`activeToasts`), floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` with localized reasons and SFX hooks |
 | `12. Inspector & modals` | Localized inspector rendering, modal infrastructure, Budget/Help/Options/New City/resume HTML, `updateBudgetModal`, Options controls, Saved city box (`savedSummaryHtml`, `saveBoxInner`, `updateSaveBox`, `focusSaveAction`, `openResumeModal`), modal action dispatch, `startNewCity` |
-| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility and `fullscreenchange`/`webkitfullscreenchange`, `init` refresh of fullscreen UI |
+| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar, sets `--ui-top`, reserves mobile dock), `computeFit`/`fitView`/`minZoom`/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility and `fullscreenchange`/`webkitfullscreenchange`, `init` refresh of fullscreen UI |
 | `14. Main loop` | `updateCameraKeys`/`updateCameraTarget`/`updateAmbient`, `frame`, `init`, `window.Hamlet` debug API |
 | `15. Audio, preferences & localization` | lazy AudioContext/compressor/analyser, music scheduler (`MUSIC_CHORDS`/`MUSIC_PATTERNS`, pads/plucks/bass/bells), SFX synth map + throttles, gain/mute/visibility lifecycle, Options preference helpers, `translateStaticDom`/`applyLanguage` (incl. `refreshFullscreenUI`)/`setLanguage`, debug audio/language/fullscreen hooks |
 
@@ -134,13 +134,21 @@ rename an element in the markup, update that list and any modal IDs used by
   tile centres. There is history here: tests caught this via off-by-one tile
   paints.
 - Fit bounds are **worldW 1464, worldH 899, centre (0, 310)**;
-  `fitZoom = clamp(min(availW / 1464, availH / 899), 0.32, 1.25)`.
-  Zoom limits: `min = max(0.30, fitZoom × 0.55)`, `max = 2.7`. Camera clamps
+  `fitZoom = clamp(min(availW / 1464, availH / 899), 0.05, 1.25)`.
+  Zoom limits: `min = max(min(0.30, fitZoom), fitZoom × 0.55)`, `max = 2.7`
+  (desktop fits ≥ 0.30 keep `max(0.30, 0.55 × fit)`; phones whose fit is below
+  0.30 use the fit itself as the minimum). Camera clamps
   `x ∈ [−884, 884]`, `y ∈ [−200, 834]`. Manual pan/zoom cancels `cam.target`
   and sets `cam.userMoved = true`; recenter clears it and animates via
-  `fitView(true)`. Layout anchors come from `topbar`/`ticker` bounding rects
-  (safe-area top = `topbar.bottom + 10`, bottom = `ticker.top − 10`, desktop
-  margins 82/18; `<760 px` width margins 12/12).
+  `fitView(true)`. Layout anchors come from live `topbar`/`ticker`/`toolbar`/
+  `demandCard` rects: safe-area top = `topbar.bottom + 10`, desktop bottom =
+  `ticker.top − 10` with margins 82/18; at **≤ 760 px** width margins are 12/12,
+  `bottom = max(top + 50, min(toolbar.top, demandCard.top, ticker.top) − 10)`
+  so the fit view clears the whole bottom dock, and `availH` floors at 50. The
+  desktop path must stay identical (fit 0.8236 at 1442 × 902 DPR 1.25); re-measure
+  desktop and mobile when touching `computeLayout`/`computeFit`/`minZoom`.
+  `computeLayout()` also writes `--ui-top` on `<html>` for the mobile inspector
+  `max-height` cap.
 - Pointer routing: mouse right/middle button pans; left button builds/inspects;
   touch one-finger builds/inspects, two pointers pinch/pan. **Never open the
   inspector on touch/pen `pointerdown` in Inspect mode:** hold a pending
@@ -440,26 +448,38 @@ rename an element in the markup, update that list and any modal IDs used by
 
 ### Mobile and responsive gotchas
 
-- Breakpoints: 1280 (compact top bar/icon-only Budget/Help/Options/New buttons; mute and fullscreen are always icon-only; stat labels hidden, goal card narrower, fewer hints, toolbar top 92), 860 (hide goals/advisor, hide season, ticker hints hidden), 760 (mobile: wrapping top bar, bottom horizontal toolbar, compact demand card, hidden zoom controls, bottom-sheet inspector, two-line ticker, single-column modals, tool tooltips disabled), height 740 & ≥761 (advisor hidden, smaller controls), height 650 (demand card left 78, hide hints), `prefers-reduced-motion` (CSS only).
-- The top bar now has **six** action buttons (Budget, mute, fullscreen, Help, Options, New). At 390 px width it wraps to three rows (brand + time, action row, stats row) and measures **138 px** tall; the French action row measured **229.6 px** wide with no child overlap. Around 500 px it fits in two rows. `computeLayout()` sets `#toasts.style.top = max(92, topbar.bottom + 12)px` so toasts clear whichever height results (158 px at 390 px) — do not revert to a hardcoded mobile toast top. With the Saved city box, Options measures **346 × 808** at 390 × 844 after its animation settles (inner scroll ~72 px; all controls including Back to the city reachable); the startup resume prompt measures **346 × 417** and fits without scrolling. Document width stays 390.
-- Known phone-portrait issues (do not claim mobile-first without fixing):
-  - 390 × 844 emulation: `computeFit()` clamps zoom at 0.32, so the map spans
-    roughly x = −30..420 and is cropped ~30 px per side. A real fit would allow
-    lower zoom (e.g. fit to width) or a responsive world scale; changing
-    `computeFit` affects desktop fit and the README baseline, so re-verify both.
-  - The compact `#demandCard` (right 8, width 92) overlaps the bottom
-    `#toolbar` (left 8, width ~297) by ~14 px at 390 px width. Needs a mobile dock
-    layout (e.g. reserve grid columns or move demand above the dock).
-  - The three-row topbar consumes 138 px of map height at 390 px and French
-    strings are longer; re-check wrapping if adding buttons/labels.
+- Breakpoints: 1280 (compact top bar/icon-only Budget/Help/Options/New buttons; mute and fullscreen are always icon-only; stat labels hidden, goal card narrower, fewer hints, toolbar top 92), 860 (hide goals/advisor, hide season, ticker hints hidden), 760 (mobile: wrapping top bar, bottom horizontal toolbar, compact demand card, recenter-only zoom panel, bottom-sheet inspector, two-line ticker, single-column modals, tool tooltips disabled, dock-aware fit), 420 (demand card stacks above the toolbar at bottom 125 px; recenter panel and inspector bottom 202 px), height 740 & ≥761 (advisor hidden, smaller controls), height 650 & ≥761 (demand card left 78, hide hints; **must stay scoped to ≥761** or the demand card stretches full-width on 320×640 / landscape phones), `prefers-reduced-motion` (CSS only).
+- The top bar has **six** action buttons (Budget, mute, fullscreen, Help, Options, New). At 390 px width it wraps to three rows (brand + time, action row, stats row) and measures **138 px** tall; the French action row measured **229.6 px** wide with no child overlap. Around 500 px it fits in two rows. `computeLayout()` sets `#toasts.style.top = max(92, topbar.bottom + 12)px` so toasts clear whichever height results (158 px at 390 px) — do not revert to a hardcoded mobile toast top. With the Saved city box, Options measures **346 × 808** at 390 × 844 after its animation settles (inner scroll ~72 px; all controls including Back to the city reachable); the startup resume prompt measures **346 × 417** and fits without scrolling. Document width stays 390.
+- Phone-layout invariants (measured 2026-12-26 in 390 × 844 DPR 2 `mobile, touch` French):
+  - `computeFit()` yields **fitZoom 0.250**, map spans **x = 12–378** (previously
+    cropped ~30 px per side at the old 0.32 floor) and y ≈ 285–509; safe area
+    `left/right 12`, `top 156`, `bottom 637.9`, `availW 366`, `availH 481.9`.
+  - Bottom toolbar is 296.6 × 48.6 at y 725.4–774; demand card is 91.6 × 71.1 at
+    x 290.8–382.4, y 647.9–719 (bottom 125 px at ≤420) → **6.4 px gap, no
+    overlap**. Do not put demand back on the toolbar row below 420 px.
+  - The recenter panel (47.6 × 47.6, bottom 202 px at ≤420 / 147 px above it)
+    sits 5.9 px above the demand card; `#zoomIn`/`#zoomOut` are `display:none`
+    at ≤760 (pinch still zooms). The inspector bottom sheet (bottom 202 px at
+    ≤420, 166 px above) uses
+    `max-height: min(42vh, calc(100vh - var(--ui-top) - bottom))` and the
+    existing `#inspector:not(.hidden) ~ #zoomControls` rule fades/hides
+    recenter; verify short landscape too (inspector clears top bar and scrolls).
+  - Other measured fits: 360 × 740 → 0.2295; 320 × 640 → 0.2022; 420 × 844 →
+    0.2705 (stacked); 421/422 × 844 → 0.2719 (side-by-side, 17.4 px gap);
+    740 × 360 → 0.1112; 568 × 320 → 0.0588; 760 × 700 → 0.4815 with mobile
+    margins (the JS breakpoint is now `w <= 760`, matching CSS); desktop 1442 ×
+    902 stays 0.8236 and desktop 1440 × 640 keeps demand left 78.
+- Remaining caveats: the top bar stays 138 px / three rows at 390 px; very short
+  landscape windows fit the whole map only as a tiny plan until pinched; no
+  physical phone / notch safe-area testing yet.
 - Touch has no one-finger camera pan; two-finger pinch/pan is the only way to
   move the camera. Touch/pen Inspect is tap-on-release with a 10 px slop so
   pinching never opens the inspector (see pointer routing above); tooltips and
   toolbar labels are hidden under 760 px, so tool cost information is only in
   Help/Budget copy on phones.
-- Layout fit reads live DOM rects of topbar/ticker, so wrapping topbar height
-  on narrow screens automatically updates the safe area; don't hardcode desktop
-  pixel positions in `computeLayout`.
+- Layout fit reads live DOM rects of topbar/ticker/toolbar/demand, so wrapping
+  topbar height or the mobile dock automatically updates the safe area; don't
+  hardcode desktop pixel positions in `computeLayout`.
 - `prefers-reduced-motion` currently only neutralizes CSS transitions; canvas
   ambience (water, clouds, stars, smoke, sway) still runs. Any improvement
   should be documented in README's limitation list and verified visually.
@@ -538,7 +558,7 @@ rename an element in the markup, update that list and any modal IDs used by
 | Top-bar buttons / Options modal / mute UI / modal plumbing | HTML `#btnMute`/`#btnOptions`, CSS `.icon-only`/`.muted`/options/save styles, `cacheDom`, `bindEvents`, `modalMode='options'`, `openOptionsModal`, `toggleMute`, Help controls grid (`M`) + save note, README controls/interface/screenshots, PROMPT §6.11/§6.12/§7.2–7.4, this file |
 | Fullscreen button / browser Fullscreen API | HTML `#btnFullscreen` + `.fs-enter`/`.fs-exit` icons, CSS `.is-fullscreen`/`[hidden]`/icon swap, `fullscreenElement`/`fullscreenSupported`/`toggleFullscreen`/`refreshFullscreenUI`, `cacheDom`, `bindEvents` (`fullscreenchange`/`webkitfullscreenchange`), `init`/`applyLanguage` refresh, FR labels `Passer en plein écran`/`Quitter le plein écran`, debug hooks `toggleFullscreen`/`isFullscreen`/`isFullscreenSupported`, README controls/interface/API/verification/screenshots, PROMPT §5.2/§7.2/§7.4/§8/§9/§10, this file; keep hidden-when-unsupported behavior and no prefs/save fields, re-verify desktop 1280/1300/1440 and 390×844 French topbar |
 | UI markup/IDs/events | matching CSS + `cacheDom` + handlers + modal IDs, `data-i18n*` attrs, Help/README controls, responsive checks |
-| Responsive CSS/layout | `computeLayout`/`computeFit` (incl. dynamic `#toasts.top`), README breakpoint table + known limits, PROMPT §4.3/§7.4, AGENTS mobile gotchas; re-measure 390×844 and 1300 px |
+| Responsive CSS/layout | `computeLayout`/`computeFit`/`minZoom` (incl. dynamic `#toasts.top`, `--ui-top`, dock-aware mobile bottom), CSS breakpoints (≤760 recenter-only zoom panel, ≤420 stacked demand dock, height 650 scoped ≥761), README breakpoint table + known limits, PROMPT §4.3/§7.4/§9, AGENTS mobile gotchas; re-measure 390×844 (fit 0.250), 420/422 boundary, short landscape (740×360, 568×320) and desktop fit 0.8236 at 1442×902 |
 | Debug API members or reset flow | end-of-file `window.Hamlet` (incl. language/audio/save hooks), README API table + verification, PROMPT §8/§9, this file |
 
 ## Browser verification checklist
@@ -679,17 +699,29 @@ preflight:
    alt text/captions and AGENTS capture list for added/removed images.
 11. **Mobile emulation check:** `emulate({pageId, viewport:"390x844x2,mobile,touch"})`,
     reload, wait, verify responsive rules: center/width 390, no horizontal body
-    scroll, top-bar children have no overlap (now 3 rows / 138 px in French,
+    scroll, top-bar children have no overlap (3 rows / 138 px in French,
     six-button action row ~229.6 px wide with the fullscreen button visible),
     toasts top below topbar (158 px via `computeLayout`), single-column
-    modals/toolbar dock/two-line ticker intact. With the Saved city box, Options
-    at 390 × 844 measures about 346 × 808 after its animation settles and scrolls
-    internally (~72 px) so Back to the city is fully visible after scrolling; the
-    resume prompt fits (~346 × 417). Confirm load/delete confirmation buttons remain reachable. Record known
-    measured caveats (map clipping, demand/toolbar overlap, 3-row topbar) rather
-    than treating desktop screenshots as phone verification. Clean up with
-    `emulate({pageId})` (recheck page/modals afterwards: clearing emulation can
-    reload and reopen the resume prompt when a save exists).
+    modals/toolbar dock/two-line ticker intact. Confirm the map fits
+    (fitZoom 0.250, x = 12–378) and is clear of the top bar and dock; toolbar
+    296.6 × 48.6 and demand card 91.6 × 71.1 are stacked with a 6.4 px gap;
+    recenter panel (47.6 × 47.6) sits above demand with zoom +/− hidden; opening
+    the inspector (bottom 642, 5.9 px above demand) fades recenter to opacity 0;
+    recenter returns zoom to 0.250 after pinch; touch pinch 0.250 → 0.500 keeps
+    the inspector hidden; tap opens Cottages; touch road drag paints 2 tiles for
+    $40. With the Saved city box, Options at 390 × 844 measures about 346 × 808
+    after its animation settles and scrolls internally (~72 px) so Back to the
+    city is fully visible after scrolling; the resume prompt fits (~346 × 417).
+    Confirm load/delete confirmation buttons remain reachable. Spot-check
+    360 × 740, 320 × 640 (demand not stretched), 420 × 844 and 422 × 844 (stacked
+    vs side-by-side), 740 × 360 / 568 × 320 landscape (map fits strip; inspector
+    clears top bar and scrolls), and desktop 1442 × 902 / 1302 / 1280 (fit
+    0.8236 / 0.8210 / 0.8060, no top-bar overlap; desktop 1440 × 640 keeps
+    demand left 78). Record remaining caveats (3-row 138 px topbar, tiny
+    landscape map, physical phones unverified) rather than treating desktop
+    screenshots as phone verification. Clean up with `emulate({pageId})`
+    (recheck page/modals afterwards: clearing emulation can reload and reopen
+    the resume prompt when a save exists).
 12. **Update docs:** if behavior or numbers changed, edit README/PROMPT/AGENTS
     together, including the verification date/browser/measured values. Refresh
     `french.webp` when Options changes (it now includes Saved city). Run the JS
@@ -703,7 +735,15 @@ preflight:
 Last verified with this checklist: **2026-12-26**, Windows Chrome
 **159.0.8154.108** via `wsl-chrome-bridge`, fresh load at 1442 × 902 CSS
 (DPR 1.25) and emulated 390 × 844 DPR 2 mobile/touch (touch pinch regression
-measured zoom 0.320 → 0.619 with inspector hidden, tap opened Cottages); audio
+measured desktop zoom 0.824 → 1.647 and mobile zoom 0.250 → 0.500 with
+inspector hidden, recenter returned 0.250, tap opened Cottages); mobile polish
+pass (390 × 844 fitZoom 0.250 map x = 12–378 clear of topbar/dock, toolbar
+296.6 × 48.6 and demand 91.6 × 71.1 stacked with 6.4 px gap, recenter-only panel
+47.6 × 47.6 above demand, inspector bottom 642 fading recenter, 360/320 portrait
+and 740×360/568×320 landscape fits, 420/422 stack boundary, desktop 1442/1302/1280
+fit 0.8236/0.8210/0.8060 and topbars unchanged, desktop 1440×640 demand left 78,
+Options 346 × 808 and resume 346 × 417, baseline and both fixtures unchanged,
+no console messages or errors); audio
 unlock/music/SFX, mute, visibility suspend/resume, live English/French switching, preference
 persistence, both fixtures, manual city save/resume (validation, blocked
 storage, New/Start-fresh preservation, exact 30-day continuation, desktop/mobile
@@ -728,15 +768,19 @@ citizens, Town, 229/306 jobs, 62% happy, $15,030, 67 buildings, four ledgers)
 passed with no console messages or errors.
 Not yet
 verified: human listening on speakers/headphones, physical touch hardware,
-screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
+screen-reader traversal, FPS/long-session performance, non-Chrome browsers,
+notches/safe-area insets on real phones.
 
 ## Known limitations and follow-ups
 
-- **Mobile polish** is the main open UI task: fix the 0.32 fit-zoom clamp clipping
-  at 390 px width and the Demand/toolbar overlap without regressing desktop fit
-  or baseline values; the six-button action row (Budget, mute, fullscreen, Help,
-  Options, New) also makes the 390 px top bar three rows (138 px). Add a
-  physical-phone check after fixing.
+- **Mobile polish follow-ups (core layout fixed 2026-12-26):** the 390 px map now
+  fits (0.250 zoom), demand stacks above the toolbar at ≤420 px, the recenter
+  button shows above the dock, and short landscape fits the whole map. Remaining:
+  add a physical-phone check (touch hardware, notch safe areas, iOS/Android
+  browsers), consider trimming the 390 px top bar from three rows / 138 px, and
+  note that very short landscape windows fit the map as a tiny plan until
+  pinched. Reduced-motion canvas gating and performance telemetry are still
+  open; see the bullets below.
 - **Fullscreen needs browser support.** `#btnFullscreen` hides itself when the
   Fullscreen API is unavailable, and browser/OS policies (embedded frames, kiosk
   mode, some mobile browsers) can reject a request; the game stays in place

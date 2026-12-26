@@ -34,8 +34,9 @@ start fresh.
 
 > [!NOTE]
 > **Desktop is the primary target.** A responsive touch layout is included
-> (one-finger build/inspect, two-finger pinch zoom), but phones are not the
-> reference experience yet. See [Known limitations](#known-limitations).
+> (one-finger build/inspect, two-finger pinch zoom, a fit-to-width map with a
+> mobile recenter button and a stacked demand/toolbar dock), but physical
+> phones are not verified yet. See [Known limitations](#known-limitations).
 
 ## Contents
 
@@ -152,7 +153,7 @@ no grant) and plays a short confetti celebration.
 | **Left-drag** | Paint streets, zones, parks or bulldoze continuously (line-interpolated across tiles) |
 | **Right-drag / middle-drag** | Pan the camera |
 | **W A S D** / **arrow keys** | Pan the camera (540 px/s at the current zoom) |
-| **Mouse wheel** | Zoom at the cursor (roughly 0.32 to 2.7, depending on fit zoom) |
+| **Mouse wheel** | Zoom at the cursor (up to 2.7×; the lower limit follows the fitted view, about 0.45× on a desktop fit and down to the fitted width on narrow phones) |
 | **+ / −** | Zoom in/out around the view centre |
 | **Space** | Pause / resume the simulation |
 | **1 – 7** | Select Inspect, Road, Residential, Commercial, Industrial, Park, Bulldoze |
@@ -192,14 +193,18 @@ decorations automatically.
 ### Touch
 
 The responsive layout at 760 px and below moves the toolbar to a horizontal dock
-above the ticker and compacts the top bar and demand card.
+above the ticker and compacts the top bar and demand card. At 420 px and below
+the demand card stacks above the toolbar so they never overlap, and the fit view
+leaves room for the whole bottom dock. Only the recenter button remains in the
+zoom panel on touch layouts (zoom in/out stay in pinch/keyboard/desktop controls).
 
 | Input | Action |
 | --- | --- |
 | **One finger, build tool active** | Paint tiles with the active tool |
 | **One finger, Inspect active** | Tap a tile to open the inspector (selection happens on release, not press) |
 | **Two-finger pinch / drag** | Zoom and pan the map together; cancels any pending tap so pinch never opens the inspector |
-| **On-screen buttons** | Tools, time controls, Budget, mute, fullscreen, Help, Options, New, and modal/save-choice buttons |
+| **Recenter button** | Floats above the demand card; returns to the fitted map after panning or pinching |
+| **On-screen buttons** | Tools, time controls, Budget, mute, fullscreen, Help, Options, New, recenter, and modal/save-choice buttons |
 
 There is no one-finger pan on touch (only pinch moves the camera); hover
 tooltips and toolbar labels are disabled on narrow screens, so tool costs live
@@ -439,10 +444,10 @@ procedurally below, keeping labels crisp at any zoom.
 | --- | --- |
 | **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / mute / fullscreen / Help / Options / New buttons |
 | **Left toolbar** | Inspect, Road, Residential, Commercial, Industrial, Park, separator, Bulldoze; hotkey badges; hover tooltips with costs |
-| **Demand card** (bottom-left) | Vertical R / C / I bars with hover titles; compact on mobile |
+| **Demand card** (bottom-left) | Vertical R / C / I bars with hover titles; compact on mobile and stacked above the toolbar at ≤ 420 px |
 | **City status card** (bottom-right) | Current tier, next milestone, progress bar, "N to go" chip, advisor avatar + hint |
-| **Inspector** (top-right) | Context card for the selected tile; hides zoom controls while open; dismissed with ×, Esc, or choosing a tool |
-| **Zoom controls** (right-centre) | +, −, recenter |
+| **Inspector** (top-right) | Context card for the selected tile; hides zoom controls while open; bottom sheet on mobile; dismissed with ×, Esc, or choosing a tool |
+| **Zoom controls** (right-centre) | +, −, recenter; on mobile only the recenter button remains, floating above the demand card |
 | **Ticker** (bottom) | "Hamlet Herald" badge (localized), rotating single-line/2-line news, desktop shortcut hints |
 | **Toasts** (top-centre) | Up to three stacked notices (first ledger, tier-ups, not enough funds, new city, save/load feedback); auto-dismiss after 5.2 s |
 | **Hover pill** | Follows the cursor over the map: tile summary in Inspect mode, or tool name + cost / reason / "Not enough funds" |
@@ -509,9 +514,10 @@ Hamlet has **one manual save slot** per browser/device; there is no autosave.
 | ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/Options/New labels hide; mute and fullscreen are always icon-only |
 | ≤ 1080 px | Stat labels hidden, smaller brand/logo, goals card narrower, fewer ticker hints |
 | ≤ 860 px | City status/advisor card hidden, compact date, ticker hints hidden |
-| ≤ 760 px | Mobile layout: wrapping top bar (two rows around 500 px, three at 390 px), horizontal bottom toolbar, compact demand card, no zoom buttons, 2-line ticker, inspector as a bottom sheet, single-column modals, touch-friendly hit areas |
-| ≤ 740 px height | Advisor hidden on desktop, tighter toolbar/demand card |
-| ≤ 650 px height | Demand card shifts beside the toolbar, ticker hints hidden |
+| ≤ 760 px | Mobile layout: wrapping top bar (two rows around 500 px, three at 390 px), horizontal bottom toolbar, compact demand card, recenter-only zoom panel above the dock, 2-line ticker, inspector as a bottom sheet that clears the map/top bar/dock, single-column modals, touch-friendly hit areas, and a fit view computed above the whole bottom dock |
+| ≤ 420 px | Demand card stacks above the toolbar (bottom 125 px); recenter button and bottom-sheet inspector sit above the demand card (bottom 202 px), so the dock never overlaps |
+| ≤ 740 px height (≥ 761 px wide) | Advisor hidden on desktop, tighter toolbar/demand card |
+| ≤ 650 px height (≥ 761 px wide) | Demand card shifts beside the toolbar, ticker hints hidden; mobile layout is unaffected |
 
 `prefers-reduced-motion` collapses CSS animations and transitions to near-zero.
 The canvas day/night, traffic, water and confetti motion are not yet gated by
@@ -663,6 +669,31 @@ through the global `chrome-devtools` MCP bridge (preflight passed), serving
 390 × 844 DPR 2 (`mobile, touch`) emulation. No console messages or errors were
 emitted; the only network request was the HTML document.
 
+- **Mobile polish (2026-12-26):** emulated phone layouts were re-measured in
+  real Windows Chrome. At 390 × 844 DPR 2 (`mobile, touch`, French) the fit-view
+  zoom is **0.250** (was 0.32) and the map spans **x = 12–378** (was clipped
+  ~30 px per side), with the safe area `left/right 12`, `top 156`,
+  `bottom 637.9`, `availW 366`, `availH 481.9` and map span y ≈ 285–509. The
+  bottom toolbar (296.6 × 48.6, y 725.4–774) and the 91.6 × 71.1 demand card
+  (x 290.8–382.4, y 647.9–719) are on separate rows with a **6.4 px** gap and no
+  overlap; the 47.6 × 47.6 recenter panel sits at y 594.4–642 (5.9 px above the
+  demand card), with `#zoomIn`/`#zoomOut` hidden. The top bar stayed 138 px /
+  three rows with no child overlap (six-button action row 229.6 px wide), toasts
+  stayed at 158 px, and document width stayed 390. Opening the inspector on a
+  tapped Cottages tile put the bottom sheet at bottom 642 (5.9 px above the
+  demand card) and faded the recenter panel to `opacity: 0` /
+  `pointer-events: none`. Smaller and boundary viewports: 360 × 740 →
+  fitZoom 0.2295; 320 × 640 → 0.2022 (demand no longer stretched by the old
+  `max-height: 650` rule, now scoped to ≥ 761 px); 420 × 844 → 0.2705 with the
+  stacked dock; 421/422 × 844 → 0.2719 side-by-side with a 17.4 px gap;
+  740 × 360 landscape → 0.1112 and 568 × 320 → 0.0588 with the map inside the
+  safe strip; 390 × 480 inspector opened at top 156 with internal scroll; short
+  landscape inspectors at 740 × 360 and 568 × 320 cleared the top bar and
+  scrolled internally. `resize`/`recenter` at mobile size refit correctly; `F`
+  desktop fit was untouched (**0.8236** at 1442 × 902 DPR 1.25, **0.8210** at
+  1302, **0.8060** at 1280; desktop 1440 × 640 still shifted demand to left 78).
+  Switching `fr → en → fr` on mobile left every rect unchanged. No console
+  messages or errors.
 - **Fullscreen button (issue #3, 2026-12-26):** the top-bar button beside mute
   reported `isFullscreenSupported() === true`, `title`/`aria-label`
   `Enter fullscreen`, `aria-pressed="false"`, and showed the enter icon (exit
@@ -723,19 +754,16 @@ emitted; the only network request was the HTML document.
   demand 46-100-63, tier 2, money $10,837, ledgers [817]; after 90 days → 49
   buildings, pop 304, jobs 167 / 204, caps 304-132-72, happy 65%, demand
   40-100-94, tier 2, money $13,288, ledgers [1251, 1200, 817].
-- **Touch inspect/pinch regression (issue #1, 2026-12-26):** synthetic touch
-  `PointerEvent`s over the starter cottage in Inspect mode left the inspector
-  hidden after the first `pointerdown`; a second touch moved from pinch start
-  zoom **0.824 → 1.419**, with the inspector hidden throughout
-  and after both releases. A single tap then opened the inspector, a 5 px jitter
-  still counted as a tap, a 20 px drag did not, and `pointercancel` opened
-  nothing. Desktop mouse `pointerdown` still opened Cottages immediately, and a
-  touch build-tool drag along (16,11) → (16,12) still painted both roads for
-  $40. In 390 × 844 DPR 2 (`mobile, touch`) emulation, pinch moved zoom
-  **0.320 → 0.619** with the inspector hidden during the gesture and after
-  releasing either finger first; a tap then opened Cottages, 5 px jitter still
-  selected, and 20 px movement, `pointercancel` and window blur opened nothing.
-  No console messages or errors.
+- **Touch inspect/pinch regression (issue #1, re-run 2026-12-26):** synthetic
+  touch `PointerEvent`s over the starter Cottages tile in Inspect mode left the
+  inspector hidden after the first `pointerdown`; a second touch moved from
+  pinch start zoom **0.824 → 1.647** at 1442 × 902 desktop and **0.250 → 0.500**
+  at 390 × 844 mobile, with the inspector hidden throughout and after both
+  releases. The mobile recenter button returned zoom to **0.250**; a single tap
+  then opened Cottages, a 16 px drag and `pointercancel` opened nothing and
+  desktop mouse `pointerdown` still opened immediately. A touch build-tool drag
+  on two adjacent valid tiles still painted both roads for **$40**. No console
+  messages or errors.
 - **Manual save and startup resume (added in the 2026-12-26 save pass):**
   - Saved an extended paused town (extra roads/zones/park, 30 days simulated,
     13% tax, speed 2): `hamlet.save.v1` was **44,645 bytes** and showed
@@ -774,9 +802,11 @@ emitted; the only network request was the HTML document.
   resume prompt (settled) measured **346 × 417 px** and fit without scrolling.
   The Options modal with the Saved city box measured **346 × 808 px** inside the
   390 × 844 viewport, with 878 px of content in an 806 px client area (~72 px
-  internal scroll); after scrolling, Back to the city was fully visible, all controls
-  were reachable, and document width stayed 390. The previously documented
-  ~14 px Demand/toolbar overlap and 0.32 fit-zoom map cropping are unchanged.
+  internal scroll); after scrolling, Back to the city was fully visible, all
+  controls were reachable, and document width stayed 390. The fit-view cropping
+  and Demand/toolbar overlap measured earlier in this pass were fixed by the
+  mobile polish entry above (fit 0.250, map x = 12–378, demand stacked above
+  the toolbar).
 - **README captures:** five 1440 × 900 CSS captures (measured 1442 × 902 CSS,
   1803 × 1127 WebP) from the shipped page were refreshed with the new
   fullscreen top-bar button and
@@ -848,7 +878,8 @@ global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
   night sky. No blank canvases or layout collisions were seen on desktop.
 - **Mobile emulation:** 390 × 844 at DPR 2 (`mobile, touch`) loads without
   console errors and applies the ≤760 px rules (wrapped top bar, bottom toolbar,
-  compact demand card, hidden City status and zoom controls, 2-line ticker).
+  compact demand card stacked above the toolbar at ≤420 px, recenter-only zoom
+  panel, 2-line ticker, dock-aware fit view).
   Known issues measured there are listed below.
 
 **Not verified:** human listening on speakers/headphones, physical touch
@@ -857,14 +888,24 @@ profiling, or browsers other than Chrome.
 
 ## Known limitations
 
-- **Phone portrait layout is best-effort, not mobile-first.** At 390 × 844 the
-  fit zoom clamps at 0.32, so the 22 × 22 map spans roughly x = −30 to 420 and
-  is cropped about 30 px per side. The compact Demand card also overlaps the
-  right edge of the bottom toolbar by about 14 px, and the six action buttons
-  (Budget, mute, fullscreen, Help, Options, New) wrap the top bar to three rows
-  (138 px), leaving less map height. Landscape tablets/desktops are the intended
-  targets; fixing `computeFit()` / mobile dock CSS is the first mobile task
-  (see AGENTS.md).
+- **Phone portrait is supported in emulation, not yet on physical devices.**
+  At 390 × 844 the map now fits the viewport at **0.250** zoom (x = 12–378,
+  clear of the top bar and bottom dock), the compact Demand card stacks above
+  the toolbar (≤ 420 px, no overlap), the recenter button sits above the dock,
+  and the inspector fits above it while fading the recenter button out. Smaller
+  portrait and short landscape viewports fit too in emulation (360 × 740,
+  320 × 640, 740 × 360, 568 × 320), though very short landscape windows shrink
+  the fitted map to a tiny plan until pinched and the inspector relies on
+  internal scrolling. The six action buttons still wrap the top bar to three
+  rows (138 px) at 390 px, so portrait phones have less map height; the
+  `prefers-reduced-motion` preference still does not gate canvas ambience. Real
+  devices (notches/safe-area insets, touch hardware, iOS/Android browsers)
+  remain unverified.
+- **Phone landscape density.** The ≤760 px rules treat narrow landscape phones
+  (e.g. 740 × 360) as mobile: the top bar, bottom dock and ticker leave a short
+  vertical strip, so the whole map fits at 0.1112 (and 0.0588 at 568 × 320)
+  until pinched. Rotate to portrait or pinch-zoom for comfortable touch
+  targets.
 - **Fullscreen depends on the browser.** The top-bar button uses the browser
   Fullscreen API (standard with a WebKit-prefixed fallback) and hides itself
   when the API is unavailable; browser or OS fullscreen policies (kiosk mode,
