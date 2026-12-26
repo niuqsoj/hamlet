@@ -2009,9 +2009,12 @@ const TIERS = [
 for (const tier of TIERS) Object.defineProperty(tier, 'name', { get() { return tr(this.nameKey); }, enumerable: true });
 const MONTH_KEYS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_FULL_KEYS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SEASON_MONTHS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+const SEASON_LABEL_KEYS = { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
+function seasonKeyOf(m) { return SEASON_MONTHS[((m % 12) + 12) % 12]; }
 function monthShort(i) { return tr(MONTH_KEYS[((i % 12) + 12) % 12]); }
 function monthFull(i) { return tr(MONTH_FULL_KEYS[((i % 12) + 12) % 12]); }
-function seasonOf(m) { return tr((m >= 2 && m <= 4) ? 'Spring' : (m >= 5 && m <= 7) ? 'Summer' : (m >= 8 && m <= 10) ? 'Autumn' : 'Winter'); }
+function seasonOf(m) { return tr(SEASON_LABEL_KEYS[seasonKeyOf(m)]); }
 
 const C = {
   shadow: 'rgba(16, 44, 36, 0.18)',
@@ -2024,6 +2027,39 @@ const C = {
   curb: '#d8d1c0',
   curbDark: '#a9a291',
   zoneTint: { R: '#3f9f65', C: '#3f86c9', I: '#df9f35' }
+};
+
+const SEASON_GROUND = {
+  spring: { grass: C.grass, sand: C.sand, park: '#c4ea90' },
+  summer: {
+    grass: ['#86bc60', '#83b95d', '#89bf63', '#80b65a', '#84bb5f'],
+    sand: ['#efd99c', '#ecd596', '#f1dda0', '#ead393', '#eed89a'],
+    park: '#cbe887'
+  },
+  autumn: {
+    grass: ['#a3ad60', '#9fa95c', '#a8b166', '#9aa458', '#a1ab5f'],
+    sand: ['#e7cf9c', '#e4cb96', '#ead3a1', '#e1c891', '#e5cd99'],
+    park: '#dfca84'
+  },
+  winter: {
+    grass: ['#c9dacd', '#c5d7ca', '#cdddd1', '#c1d4c6', '#c7d8cb'],
+    sand: ['#e8e4d9', '#e5e0d4', '#ebe7dc', '#e2ddd1', '#e6e2d7'],
+    park: '#e4eeea'
+  }
+};
+
+const WEATHER_PRESETS = {
+  clear: { cloud: 0.08, rain: 0, snow: 0, fog: 0, wet: 0, snowCover: 0 },
+  cloudy: { cloud: 0.62, rain: 0, snow: 0, fog: 0.08, wet: 0.05, snowCover: 0 },
+  rain: { cloud: 0.86, rain: 0.82, snow: 0, fog: 0.22, wet: 1, snowCover: 0 },
+  snow: { cloud: 0.8, rain: 0, snow: 0.82, fog: 0.16, wet: 0, snowCover: 0.88 },
+  fog: { cloud: 0.48, rain: 0, snow: 0, fog: 0.88, wet: 0.28, snowCover: 0 }
+};
+const WEATHER_BY_SEASON = {
+  spring: [['clear', 0.4], ['cloudy', 0.24], ['rain', 0.26], ['fog', 0.1]],
+  summer: [['clear', 0.54], ['cloudy', 0.2], ['rain', 0.21], ['fog', 0.05]],
+  autumn: [['clear', 0.3], ['cloudy', 0.26], ['rain', 0.26], ['fog', 0.18]],
+  winter: [['clear', 0.24], ['cloudy', 0.28], ['snow', 0.32], ['fog', 0.16]]
 };
 
 // Palettes for generated buildings, picked by seed.
@@ -2096,6 +2132,12 @@ let toastId = 0;
 const cam = { x: 0, y: 326, zoom: 0.85, fitZoom: 0.85, target: null, userMoved: false };
 let layout = { ax: 0, ay: 0, availW: 0, availH: 0, left: 0, right: 0, top: 0, bottom: 0 };
 const cssCache = {};
+// Cosmetic environment layer (derived from seed + calendar, never saved or economic).
+const env = {
+  season: 'spring', weather: 'clear', override: 'auto',
+  cloud: 0.08, rain: 0, snow: 0, fog: 0, wet: 0, snowCover: 0,
+  target: { cloud: 0.08, rain: 0, snow: 0, fog: 0, wet: 0, snowCover: 0 }
+};
 
 const idx = (x, y) => y * W + x;
 const inBounds = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -2104,6 +2146,42 @@ const tileWorld = (x, y) => ({ x: (x - y) * HW, y: (x + y + 1) * HH });
 function isRoadAt(x, y) { const t = getTile(x, y); return !!(t && t.dev && t.dev.kind === 'road'); }
 function adjacentRoad(x, y) { return isRoadAt(x - 1, y) || isRoadAt(x + 1, y) || isRoadAt(x, y - 1) || isRoadAt(x, y + 1); }
 function roadConnections(x, y) { return [isRoadAt(x - 1, y), isRoadAt(x, y - 1), isRoadAt(x + 1, y), isRoadAt(x, y + 1)]; }
+
+function weatherKindFor(seed, year, month, day) {
+  const m = ((month % 12) + 12) % 12;
+  const weights = WEATHER_BY_SEASON[seasonKeyOf(m)] || WEATHER_BY_SEASON.spring;
+  const absDay = Math.max(0, ((year | 0) - 1) * 360 + m * 30 + Math.max(0, (day | 0) - 1));
+  const block = Math.floor(absDay / 5);
+  const r = hash3(seed >>> 0, block * 131 + 7, m * 17 + 3);
+  let acc = 0;
+  for (const [kind, w] of weights) { acc += w; if (r < acc) return kind; }
+  return weights[weights.length - 1][0];
+}
+function updateEnvironment(dt, snap) {
+  const S = state;
+  const season = S ? seasonKeyOf(S.month) : 'spring';
+  const weather = env.override !== 'auto'
+    ? env.override
+    : (S ? weatherKindFor(S.seed, S.year, S.month, S.day) : 'clear');
+  env.season = season;
+  env.weather = weather;
+  const p = WEATHER_PRESETS[weather] || WEATHER_PRESETS.clear;
+  const t = env.target;
+  t.cloud = p.cloud; t.rain = p.rain; t.snow = p.snow; t.fog = p.fog; t.wet = p.wet;
+  t.snowCover = p.snowCover > 0 ? p.snowCover : (season === 'winter' && weather !== 'rain' ? 0.16 : 0);
+  if (snap) {
+    env.cloud = t.cloud; env.rain = t.rain; env.snow = t.snow; env.fog = t.fog; env.wet = t.wet; env.snowCover = t.snowCover;
+  } else if (dt > 0) {
+    const step = (cur, target, rate) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+    env.cloud = step(env.cloud, t.cloud, 0.9);
+    env.rain = step(env.rain, t.rain, env.rain > t.rain ? 1.8 : 0.8);
+    env.snow = step(env.snow, t.snow, env.snow > t.snow ? 1.8 : 0.8);
+    env.fog = step(env.fog, t.fog, 0.8);
+    env.wet = step(env.wet, t.wet, env.wet > t.wet ? 0.18 : 0.85);
+    env.snowCover = step(env.snowCover, t.snowCover, env.snowCover > t.snowCover ? 0.12 : 0.5);
+  }
+}
+function seasonGround() { return SEASON_GROUND[env.season] || SEASON_GROUND.spring; }
 
 function getBuildings() {
   const out = [];
@@ -2232,6 +2310,8 @@ function resetGame(seed) {
   selected = null; hover.active = false; stroke = null; panState = null; pinchState = null; tapCandidate = null; pointers.clear();
   newsFeed = []; newsIdx = 0; newsTimer = 0; dayTimer = 0.4;
   sky.phase = 0.36; sky.night = 0; sky.dusk = 0;
+  env.override = 'auto';
+  updateEnvironment(0, true);
   updateLandValues();
   recomputeStats();
   updateOccupancy();
@@ -2456,6 +2536,8 @@ function loadGame() {
   selected = null; hover.active = false; stroke = null; panState = null; pinchState = null; tapCandidate = null; pointers.clear();
   newsFeed = []; newsIdx = 0; newsTimer = 0; newsAcc = 0;
   dayTimer = save.dayTimer;
+  env.override = 'auto';
+  updateEnvironment(0, true);
   saveUi = { confirm: null, notice: null };
   computeWaterDistances();
   updateLandValues();
@@ -2726,6 +2808,7 @@ function simulateDay() {
   }
   S.dayCount++;
   const closed = advanceCalendar(S);
+  updateEnvironment(0, false);
   recomputeStats();
   if (closed) settleMonth(closed);
   syncCars();
@@ -2882,6 +2965,29 @@ function pushGlow(x, y, r, color, strength) {
 }
 
 /* ═══════════════════════ 6. Ground, roads, zones & nature ═══════════════════════ */
+function drawSnowCover(ctx, t, cx, cy, cover) {
+  if (cover <= 0.02) return;
+  const a = clamp(cover, 0, 1);
+  const vary = 0.84 + 0.32 * hash2(t.x * 7 + 1, t.y * 11 + 3);
+  ctx.fillStyle = `rgba(245,250,248,${0.25 * a * vary})`;
+  diamond(ctx, cx, cy, HW + 0.45, HH + 0.45); ctx.fill();
+}
+function drawSnowDrifts(ctx) {
+  const cover = env.snowCover;
+  if (cover <= 0.02) return;
+  const a = clamp(cover, 0, 1);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const t = tiles[idx(x, y)];
+    if (t.ground === 'water') continue;
+    const cl = hash2((x >> 1) * 17 + 3, (y >> 1) * 23 + 5);
+    if (cl < 0.4) continue;
+    const h1 = hash2(x * 13 + 7, y * 17 + 3), h2 = hash2(x * 5 + 11, y * 29 + 9);
+    const w = tileWorld(x, y);
+    const ox = (h1 - 0.5) * 40, oy = (h2 - 0.5) * 18;
+    ctx.fillStyle = `rgba(251,254,252,${(0.14 + cl * 0.14) * a})`;
+    ctx.beginPath(); ctx.ellipse(w.x + ox, w.y + oy, 16 + h1 * 12, 5 + h2 * 2.5, 0, 0, TAU); ctx.fill();
+  }
+}
 function drawGround(ctx, t, cx, cy, time) {
   if (t.ground === 'water') {
     const base = C.water[t.tone % 5];
@@ -2933,7 +3039,8 @@ function drawGround(ctx, t, cx, cy, time) {
     return;
   }
   // Grass & sand
-  const pal = t.ground === 'sand' ? C.sand : C.grass;
+  const gp = seasonGround();
+  const pal = t.ground === 'sand' ? gp.sand : gp.grass;
   const col = pal[t.tone % 5];
   ctx.fillStyle = col;
   diamond(ctx, cx, cy, HW + 0.7, HH + 0.7); ctx.fill();
@@ -2956,6 +3063,7 @@ function drawGround(ctx, t, cx, cy, time) {
       ctx.beginPath(); ctx.arc(cx + (h1 - 0.5) * 38, cy + (h2 - 0.5) * 16, 1 + h1 * 0.7, 0, TAU); ctx.fill();
     }
   }
+  drawSnowCover(ctx, t, cx, cy, env.snowCover);
 }
 
 function drawRoad(ctx, t, cx, cy, time) {
@@ -2985,6 +3093,17 @@ function drawRoad(ctx, t, cx, cy, time) {
     const p = P((hu - 0.5) * 0.54, (hv - 0.5) * 0.54);
     ctx.fillStyle = k % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(18,26,30,0.12)';
     ctx.beginPath(); ctx.arc(p[0], p[1], 0.8 + hu * 0.7, 0, TAU); ctx.fill();
+  }
+  if (env.wet > 0.02) {
+    const wa = clamp(env.wet, 0, 1);
+    ctx.fillStyle = `rgba(16,32,42,${0.17 * wa})`;
+    diamond(ctx, cx, cy, HW + 0.5, HH + 0.5); ctx.fill();
+    for (let k = 0; k < 2; k++) {
+      const h = hash2(t.x * 19 + k * 5 + 3, t.y * 23 + k * 7 + 1);
+      const sx = cx + (h - 0.5) * 30, sy = cy + (hash2(t.x + k + 1, t.y * 3 + k + 2) - 0.5) * 12;
+      ctx.strokeStyle = `rgba(214,236,244,${0.09 * wa})`; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy + 2); ctx.stroke();
+    }
   }
 
   // Sidewalk strips along open edges (connections stay open asphalt).
@@ -3023,6 +3142,7 @@ function drawRoad(ctx, t, cx, cy, time) {
     seg(innerA, innerB, 'rgba(58,68,70,0.55)', 1.15);
     for (const s of [-0.25, 0, 0.25]) seg(j0(s), j1(s), 'rgba(92,96,90,0.22)', 0.8);
   }
+  drawSnowCover(ctx, t, cx, cy, env.snowCover);
 
   // White edge lines hugging the curbs on open edges.
   const edgePaint = 'rgba(247,245,235,0.72)';
@@ -3153,9 +3273,62 @@ const FLOWER_PALS = [
   ['#ff9b8a', '#ffd0c7', '#fff7e8'], ['#ffd166', '#ffe8a3', '#fff7e8'],
   ['#e7a6ff', '#f7d4ff', '#fff7e8'], ['#ff8fb3', '#ffd4e2', '#fff7e8']
 ];
+const SEASON_FOLIAGE = {
+  spring: { oak: OAK_PALS, pine: PINE_PALS, flowers: FLOWER_PALS },
+  summer: {
+    oak: [
+      ['#2c724a', '#3d8f56', '#5bab6b', '#7dc982', '#a3dc96'],
+      ['#317442', '#469550', '#64b46c', '#8bd08a', '#b4e2a5'],
+      ['#35754e', '#499661', '#67b678', '#91d498', '#b9e6b3'],
+      ['#42703a', '#59924b', '#7aaf62', '#a2cf85', '#c6e5a4']
+    ],
+    pine: [
+      ['#235a4a', '#2f6d59', '#3f8368', '#5a9d80'],
+      ['#2a5f45', '#39795a', '#4d916b', '#6bad85'],
+      ['#255f55', '#31786d', '#458f81', '#64a99b']
+    ],
+    flowers: FLOWER_PALS
+  },
+  autumn: {
+    oak: [
+      ['#8c3f1f', '#b4531f', '#d1732d', '#e59a3a', '#f2c35e'],
+      ['#8e4426', '#b85a26', '#d87c2f', '#e9a143', '#f5c96b'],
+      ['#7f3a24', '#a94c26', '#ca6b2e', '#dd8b39', '#edb456'],
+      ['#8a4629', '#b3572b', '#d78037', '#e6a24a', '#f3cb72']
+    ],
+    pine: [
+      ['#2c5645', '#3a6950', '#4c7b5f', '#6b9178'],
+      ['#315d46', '#416f52', '#558568', '#74a086'],
+      ['#2d594f', '#3c6c60', '#4f8476', '#6fa091']
+    ],
+    flowers: [
+      ['#d9a441', '#f0d38a', '#fff4df'], ['#b77a56', '#e3b28d', '#fff4df'],
+      ['#b99b4a', '#ead99a', '#fff7e8'], ['#c47a5a', '#e9b69e', '#fff4df']
+    ]
+  },
+  winter: {
+    oak: [
+      ['#655f52', '#797360', '#908a73', '#aaa38b', '#d6d3c5'],
+      ['#67634f', '#7d7860', '#938e72', '#ada88a', '#d8d5c6'],
+      ['#5e6357', '#73796a', '#8b917f', '#a5ab97', '#d2d7cb'],
+      ['#686150', '#7e765f', '#958d74', '#afa78c', '#d9d5c4']
+    ],
+    pine: [
+      ['#2d5450', '#3b6760', '#4f7d73', '#8aa8a0'],
+      ['#32594f', '#416b5f', '#588478', '#96b0a7'],
+      ['#2e5556', '#3e6868', '#547f7d', '#93aca9']
+    ],
+    flowers: [
+      ['#b7b6a8', '#dddcd2', '#faf9f4'], ['#c4c1b1', '#e6e3d8', '#faf9f4'],
+      ['#b3b8b0', '#dde1d9', '#faf9f4'], ['#c8bdb2', '#e9e1d8', '#faf9f4']
+    ]
+  }
+};
+function seasonFoliage() { return SEASON_FOLIAGE[env.season] || SEASON_FOLIAGE.spring; }
 
 function drawOak(ctx, wx, wy, s, variant, seed, sway) {
-  const pal = OAK_PALS[variant % OAK_PALS.length];
+  const fol = seasonFoliage();
+  const pal = fol.oak[variant % fol.oak.length];
   ellipse(ctx, wx + 4.5 * s, wy + 1.6 * s, 10.5 * s, 4.3 * s, 'rgba(15, 45, 34, 0.17)');
   // trunk
   ctx.fillStyle = '#77523a';
@@ -3180,9 +3353,15 @@ function drawOak(ctx, wx, wy, s, variant, seed, sway) {
     const a = h * 6 + k * 2.3;
     circle(ctx, x + Math.cos(a) * 6.4 * s, y - 19.5 * s + Math.sin(a) * 3.4 * s, 1.05 * s, rgba('#ffffff', 0.18));
   }
+  if (env.snowCover > 0.08) {
+    const sa = Math.min(1, env.snowCover);
+    circle(ctx, x - 3.5 * s, y - 25.2 * s, 2.9 * s, `rgba(249,252,250,${0.8 * sa})`);
+    circle(ctx, x + 0.4 * s, y - 26.2 * s, 3.4 * s, `rgba(252,254,252,${0.86 * sa})`);
+    circle(ctx, x + 4.2 * s, y - 23.6 * s, 2.3 * s, `rgba(249,252,250,${0.7 * sa})`);
+  }
 }
 function drawPine(ctx, wx, wy, s, variant, seed, sway) {
-  const pal = PINE_PALS[variant % PINE_PALS.length];
+  const fol = seasonFoliage(), pal = fol.pine[variant % fol.pine.length];
   ellipse(ctx, wx + 4.2 * s, wy + 1.6 * s, 8.5 * s, 3.5 * s, 'rgba(15, 45, 34, 0.17)');
   ctx.fillStyle = '#6c4a35';
   ctx.beginPath(); ctx.moveTo(wx - 1.9 * s, wy + 0.5); ctx.lineTo(wx - 1.1 * s, wy - 11 * s); ctx.lineTo(wx + 1.1 * s, wy - 11 * s); ctx.lineTo(wx + 1.9 * s, wy + 0.5); ctx.closePath(); ctx.fill();
@@ -3200,9 +3379,15 @@ function drawPine(ctx, wx, wy, s, variant, seed, sway) {
   tier(y - 20 * s, y - 4.5 * s, 9.2 * s);
   const h = (seed % 997) / 997;
   circle(ctx, x - 2.4 * s, y - 12 * s - h * 4 * s, 1.0 * s, rgba('#ffffff', 0.16));
+  if (env.snowCover > 0.08) {
+    const sa = Math.min(1, env.snowCover);
+    for (const [ty, tw] of [[y - 33 * s, 2.8 * s], [y - 26 * s, 3.9 * s], [y - 18 * s, 4.9 * s]]) {
+      ellipse(ctx, x - tw * 0.28, ty, tw, tw * 0.42, `rgba(246,251,249,${0.78 * sa})`);
+    }
+  }
 }
 function drawBush(ctx, wx, wy, s, variant, seed, sway) {
-  const pal = OAK_PALS[(variant + 1) % OAK_PALS.length];
+  const fol = seasonFoliage(), pal = fol.oak[(variant + 1) % fol.oak.length];
   ellipse(ctx, wx + 2 * s, wy + 1 * s, 6.4 * s, 2.6 * s, 'rgba(15, 45, 34, 0.15)');
   const x = wx + sway * 0.45, y = wy;
   circle(ctx, x - 4.4 * s, y - 3.6 * s, 4.2 * s, pal[0]);
@@ -3210,9 +3395,14 @@ function drawBush(ctx, wx, wy, s, variant, seed, sway) {
   circle(ctx, x, y - 5.2 * s, 5.2 * s, pal[1]);
   circle(ctx, x - 1.8 * s, y - 7.1 * s, 2.5 * s, pal[2]);
   circle(ctx, x + 2.5 * s, y - 5.7 * s, 1.8 * s, pal[2]);
-  if ((seed % 5) === 0) {
-    const fc = FLOWER_PALS[seed % 4];
+  if ((seed % 5) === 0 && env.season !== 'winter') {
+    const fc = fol.flowers[seed % fol.flowers.length];
     circle(ctx, x - 3 * s, y - 5.6 * s, 0.9 * s, fc[0]); circle(ctx, x + 1.4 * s, y - 7.4 * s, 0.9 * s, fc[1]);
+  }
+  if (env.snowCover > 0.08) {
+    const sa = Math.min(1, env.snowCover);
+    circle(ctx, x - 1.8 * s, y - 9.2 * s, 2.4 * s, `rgba(249,252,250,${0.78 * sa})`);
+    circle(ctx, x + 2.5 * s, y - 7.5 * s, 1.8 * s, `rgba(249,252,250,${0.7 * sa})`);
   }
 }
 function drawRock(ctx, wx, wy, s, variant, seed) {
@@ -3225,7 +3415,8 @@ function drawRock(ctx, wx, wy, s, variant, seed) {
   }
 }
 function drawFlowers(ctx, wx, wy, s, variant, seed, sway) {
-  const fc = FLOWER_PALS[variant % FLOWER_PALS.length];
+  if (env.season === 'winter') return;
+  const fc = seasonFoliage().flowers[variant % seasonFoliage().flowers.length];
   for (let k = 0; k < 6; k++) {
     const a = hash2(seed + k * 7, seed * 3 + k * 5), b = hash2(seed * 5 + k * 3, seed + k * 11);
     const fx = wx + (a - 0.5) * 26 * s + sway * 0.5, fy = wy + (b - 0.5) * 11 * s;
@@ -3331,6 +3522,12 @@ function drawFlatRoof(ctx, P, cx, cy, ax, ay, z, rim, inner, r) {
   fillPoly(ctx, outer, rim, 'rgba(20, 36, 34, 0.18)', 0.8);
   const iax = ax * rr, iay = ay * rr;
   fillPoly(ctx, [P(cx - iax, cy - iay, z), P(cx + iax, cy - iay, z), P(cx + iax, cy + iay, z), P(cx - iax, cy + iay, z)], inner, 'rgba(15, 30, 30, 0.22)', 0.8);
+  const sa = clamp(env.snowCover, 0, 1);
+  if (sa > 0.04) {
+    const sx = iax * 0.93, sy = iay * 0.9;
+    fillPoly(ctx, [P(cx - sx, cy - sy, z + 0.15), P(cx + sx, cy - sy, z + 0.15), P(cx + sx, cy + sy, z + 0.15), P(cx - sx, cy + sy, z + 0.15)], `rgba(246,251,249,${0.72 * sa})`, `rgba(255,255,255,${0.32 * sa})`, 0.7);
+    fillPoly(ctx, [P(cx - iax * 0.5, cy - iay * 0.34, z + 0.2), P(cx + iax * 0.62, cy - iay * 0.26, z + 0.2), P(cx + iax * 0.35, cy + iay * 0.38, z + 0.2), P(cx - iax * 0.55, cy + iay * 0.2, z + 0.2)], `rgba(255,255,255,${0.28 * sa})`);
+  }
 }
 function winList(cols, rows, h, span, botPad, topPad) {
   const us = span ? span[0] : 0.14, ue = span ? span[1] : 0.86;
@@ -3467,6 +3664,12 @@ function drawHouse(ctx, P, o) {
     }
     strokeLine(ctx, r1, r2, shade(roof, 0.3), 1.4);
     strokeLine(ctx, lt, bt, frame, 1.5);
+    if (env.snowCover > 0.04) {
+      const sa = clamp(env.snowCover, 0, 1);
+      const sA = [lerp(r1[0], lt[0], 0.42), lerp(r1[1], lt[1], 0.42)];
+      const sB = [lerp(r2[0], bt[0], 0.42), lerp(r2[1], bt[1], 0.42)];
+      fillPoly(ctx, [r1, r2, sB, sA], `rgba(247,252,250,${0.76 * sa})`, `rgba(255,255,255,${0.35 * sa})`, 0.8);
+    }
     if (o.chimney) drawSmoke(ctx, r1[0] + (r2[0] - r1[0]) * 0.67 + 2, r2[1] - 1, time, seed, 3, 0.2, 0.75);
   } else {
     const q1 = P(cx, cy - ay, h + roofH), q2 = P(cx, cy + ay, h + roofH);
@@ -3480,12 +3683,23 @@ function drawHouse(ctx, P, o) {
     }
     strokeLine(ctx, q1, q2, shade(roof, 0.3), 1.4);
     strokeLine(ctx, rt, bt, frame, 1.5);
+    if (env.snowCover > 0.04) {
+      const sa = clamp(env.snowCover, 0, 1);
+      // q1–q2 is the ridge; snow sits on the upper part of the visible roof face.
+      const sA = [lerp(q1[0], rt[0], 0.42), lerp(q1[1], rt[1], 0.42)];
+      const sB = [lerp(q2[0], bt[0], 0.42), lerp(q2[1], bt[1], 0.42)];
+      fillPoly(ctx, [q1, q2, sB, sA], `rgba(247,252,250,${0.76 * sa})`, `rgba(255,255,255,${0.35 * sa})`, 0.8);
+    }
     if (o.chimney) drawSmoke(ctx, lerp(q1[0], rt[0], 0.7) + 2, lerp(q1[1], rt[1], 0.7) - 1, time, seed, 3, 0.2, 0.75);
   }
 }
 function drawChimney(ctx, P, gx, gy, z0, z1) {
   drawBox(ctx, P, gx, gy, 0.052, 0.052, z0, z1, '#b17b63', '#875a47', '#5f4339');
   drawBox(ctx, P, gx, gy, 0.064, 0.064, z1, z1 + 1.8, '#936551', '#744b3b', '#513930');
+  if (env.snowCover > 0.04) {
+    const sa = clamp(env.snowCover, 0, 1), cp = P(gx, gy, z1 + 2.0);
+    ellipse(ctx, cp[0], cp[1], 4.3, 2.1, `rgba(248,252,250,${0.8 * sa})`);
+  }
 }
 function drawCottageTile(ctx, P, b, time) {
   const seed = b.seed, v = seed % 4;
@@ -3504,10 +3718,10 @@ function drawCottageTile(ctx, P, b, time) {
   // Garden shrub tucked beside the house
   const bs = P(cx - 0.35, cy + 0.33, 0);
   drawBush(ctx, bs[0], bs[1], 0.52 + ((seed >> 4) % 3) * 0.06, seed % 3, seed, Math.sin(time * 1.2 + seed) * 0.4);
-  if ((seed % 3) === 0) {
+  if ((seed % 3) === 0 && env.season !== 'winter') {
     const fp = P(cx + 0.28, cy + 0.4, 0);
-    const pal = FLOWER_PALS[seed % 4];
-    for (let k = 0; k < 3; k++) circle(ctx, fp[0] + (k - 1) * 5, fp[1] + (k % 2) * 2, 1.6, pal[k % 2]);
+    const fpal = seasonFoliage().flowers[seed % seasonFoliage().flowers.length];
+    for (let k = 0; k < 3; k++) circle(ctx, fp[0] + (k - 1) * 5, fp[1] + (k % 2) * 2, 1.6, fpal[k % 2]);
   }
 }
 
@@ -3866,8 +4080,10 @@ function drawParkTree(ctx, P, gx, gy, s, variant, seed, time) {
   drawDecoAt(ctx, p[0], p[1], { type, variant: variant % 3, s, seed }, time);
 }
 function drawFlowerBed(ctx, P, gx, gy, seed, n) {
+  if (env.season === 'winter') return;
   const p = P(gx, gy, 0);
-  const pal = FLOWER_PALS[seed % FLOWER_PALS.length];
+  const fl = seasonFoliage().flowers;
+  const pal = fl[seed % fl.length];
   for (let k = 0; k < n; k++) {
     const a = hash2(seed + k * 9, 3), b = hash2(seed + k * 5, 11);
     const fx = p[0] + (a - 0.5) * 15, fy = p[1] + (b - 0.5) * 7;
@@ -3890,8 +4106,12 @@ function drawBench(ctx, P, gx, gy, face) {
 }
 function drawParkTile(ctx, P, tile, time) {
   const d = tile.dev, seed = d.seed || 1, variant = d.variant == null ? seed % 3 : d.variant;
-  // slightly sunnier lawn
-  fillPoly(ctx, [P(-0.5, -0.5, 0), P(0.5, -0.5, 0), P(0.5, 0.5, 0), P(-0.5, 0.5, 0)], 'rgba(196, 234, 144, 0.17)');
+  // slightly sunnier seasonal lawn
+  fillPoly(ctx, [P(-0.5, -0.5, 0), P(0.5, -0.5, 0), P(0.5, 0.5, 0), P(-0.5, 0.5, 0)], rgba(seasonGround().park, 0.17));
+  if (env.snowCover > 0.1) {
+    const sa = Math.min(1, env.snowCover);
+    fillPoly(ctx, [P(-0.48, -0.48, 0), P(0.48, -0.48, 0), P(0.48, 0.48, 0), P(-0.48, 0.48, 0)], `rgba(246,251,249,${0.12 * sa})`);
+  }
   if (variant === 0) {
     const path = [P(-0.48, 0.25, 0), P(-0.22, 0.1, 0), P(0.02, 0.16, 0), P(0.22, 0.0, 0), P(0.48, -0.24, 0)];
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -4175,23 +4395,112 @@ function getCloudSprite() {
   return c;
 }
 function drawBackdrop(ctx, vw, vh, time) {
-  // Stars twinkle into view on clear nights
+  // Stars twinkle into view on clear nights; overcast skies mask them.
   if (sky.night > 0.03) {
+    const clearSky = 1 - env.cloud * 0.78;
     for (let i = 0; i < 70; i++) {
       const sx = hash2(i * 17 + 3, 7) * vw, sy = hash2(i * 29 + 5, 13) * vh * 0.85;
       const tw = 0.6 + 0.4 * Math.sin(time * (1.1 + hash2(i, 3) * 2.4) + i * 2.17);
-      const a = sky.night * tw * (0.5 + 0.5 * hash2(i * 7, 11));
+      const a = sky.night * tw * (0.5 + 0.5 * hash2(i * 7, 11)) * clearSky;
       if (a > 0.03) circle(ctx, sx, sy, 0.9 + hash2(i * 5, 2) * 1.45, `rgba(255, 247, 224, ${a})`);
     }
   }
-  // Baked-soft clouds drift slowly behind the floating diorama
+  // Baked-soft clouds drift slowly behind the floating diorama.
   const sprite = getCloudSprite();
+  const cloudOpacity = 0.85 + env.cloud * 0.85;
   for (const c of BACKDROP_CLOUDS) {
     const nx = ((c.x + time * c.v) % 1.24) - 0.12;
     const x = nx * vw, y = c.y * vh, w = c.s * Math.max(vw, 1000) * 0.27, h = w * (170 / 420);
     ctx.save();
-    ctx.globalAlpha = c.a * (1 - sky.night * 0.45);
+    ctx.globalAlpha = clamp(c.a * (1 - sky.night * 0.45) * cloudOpacity, 0, 0.86);
     ctx.drawImage(sprite, x - w / 2, y - h / 2, w, h);
+    ctx.restore();
+  }
+}
+function drawWeatherBackdrop(ctx, vw, vh) {
+  const c = env.cloud, r = env.rain, s = env.snow, f = env.fog;
+  const day = 1 - sky.night * 0.35;
+  const over = clamp((c * 0.19 + r * 0.10) * day, 0, 0.32);
+  if (over > 0.008) {
+    const g = ctx.createLinearGradient(0, 0, 0, vh);
+    g.addColorStop(0, `rgba(96,116,130,${over})`);
+    g.addColorStop(0.62, `rgba(132,148,154,${over * 0.72})`);
+    g.addColorStop(1, `rgba(168,178,174,${over * 0.5})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  }
+  if (f > 0.02) {
+    ctx.fillStyle = `rgba(206,216,214,${f * 0.18 * (1 - sky.night * 0.25)})`;
+    ctx.fillRect(0, 0, vw, vh);
+  }
+  if (s > 0.02) {
+    ctx.fillStyle = `rgba(222,232,235,${s * 0.12 * (1 - sky.night * 0.55)})`;
+    ctx.fillRect(0, 0, vw, vh);
+  }
+}
+function drawWeatherVeil(ctx, vw, vh) {
+  const c = env.cloud, r = env.rain, s = env.snow, f = env.fog;
+  const dim = clamp(c * 0.07 + r * 0.08 + f * 0.10, 0, 0.18) * (1 - sky.night * 0.25);
+  if (dim > 0.006) {
+    ctx.fillStyle = `rgba(92,110,120,${dim})`;
+    ctx.fillRect(0, 0, vw, vh);
+  }
+  if (s > 0.02) {
+    ctx.fillStyle = `rgba(220,230,234,${s * 0.045 * (1 - sky.night * 0.45)})`;
+    ctx.fillRect(0, 0, vw, vh);
+  }
+  if (f > 0.02) {
+    const g = ctx.createLinearGradient(0, vh * 0.45, 0, vh);
+    g.addColorStop(0, 'rgba(214,223,221,0)');
+    g.addColorStop(0.55, `rgba(214,223,221,${0.15 * f * (1 - sky.night * 0.4)})`);
+    g.addColorStop(1, `rgba(206,216,214,${0.23 * f * (1 - sky.night * 0.4)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  }
+}
+function drawWeatherFx(ctx, vw, vh, time) {
+  const area = clamp((vw * vh) / (1440 * 900), 0.45, 1);
+  if (env.fog > 0.02) {
+    ctx.save();
+    ctx.fillStyle = 'rgb(224,232,230)';
+    for (let i = 0; i < 4; i++) {
+      const h = hash2(i * 23 + 7, 19), sp = 8 + h * 10;
+      const x = ((h * (vw + 400) + time * sp) % (vw + 400)) - 200;
+      const y = vh * (0.38 + h * 0.46);
+      const rx = vw * 0.16 + h * vw * 0.12, ry = 26 + h * 32;
+      ctx.globalAlpha = 0.065 * env.fog;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (env.rain > 0.02) {
+    const n = Math.round(env.rain * 150 * area);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgb(226,240,247)';
+    for (let i = 0; i < n; i++) {
+      const h1 = hash2(i * 17 + 3, 5), h2 = hash2(i * 29 + 11, 9), h3 = hash2(i * 7 + 1, 13);
+      const speed = 620 + h3 * 360;
+      const x = ((h1 * (vw + 160) + time * (70 + h3 * 40) + Math.sin(time * 0.7 + i) * 4) % (vw + 160)) - 80;
+      const y = ((h2 * (vh + 120) + time * speed) % (vh + 120)) - 60;
+      const len = 10 + h3 * 16;
+      ctx.globalAlpha = Math.min(1, (0.16 + h3 * 0.22) * env.rain);
+      ctx.lineWidth = 0.8 + h3 * 0.7;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.28, y + len); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (env.snow > 0.02) {
+    const n = Math.round(env.snow * 120 * area);
+    ctx.save();
+    ctx.fillStyle = 'rgb(250,253,253)';
+    for (let i = 0; i < n; i++) {
+      const h1 = hash2(i * 19 + 7, 3), h2 = hash2(i * 31 + 13, 7), h3 = hash2(i * 11 + 5, 17);
+      const speed = 38 + h3 * 55;
+      const x = ((h1 * (vw + 80) + Math.sin(time * (0.4 + h3 * 0.5) + i * 1.7) * (12 + h3 * 18)) % (vw + 80) + (vw + 80)) % (vw + 80) - 40;
+      const y = ((h2 * (vh + 80) + time * speed) % (vh + 80)) - 40;
+      const r = 1 + h3 * 1.8;
+      ctx.globalAlpha = Math.min(1, (0.35 + h3 * 0.45) * env.snow);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    }
     ctx.restore();
   }
 }
@@ -4314,6 +4623,7 @@ function renderScene(ctx, vw, vh, time, dpr) {
     dg.addColorStop(1, `rgba(96, 86, 150, ${0.12 * sky.dusk})`);
     ctx.fillStyle = dg; ctx.fillRect(0, 0, vw, vh);
   }
+  drawWeatherBackdrop(ctx, vw, vh);
   drawBackdrop(ctx, vw, vh, time);
 
   ctx.save();
@@ -4333,6 +4643,7 @@ function renderScene(ctx, vw, vh, time, dpr) {
       }
     }
   }
+  drawSnowDrifts(ctx);
 
   // Structures, nature & traffic in depth order
   const drawables = buildDrawables();
@@ -4370,6 +4681,7 @@ function renderScene(ctx, vw, vh, time, dpr) {
     g.addColorStop(0.55, 'rgba(8, 19, 54, 0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
   }
+  drawWeatherVeil(ctx, vw, vh);
 
   // Window glow, street lamps, beacons & headlights
   if (sky.night > 0.02 && frameLights.length) {
@@ -4394,6 +4706,7 @@ function renderScene(ctx, vw, vh, time, dpr) {
     }
     ctx.restore();
   }
+  drawWeatherFx(ctx, vw, vh, time);
 
   // Tile selection, hover preview
   if (selected || (hover.active && !modalMode)) {
@@ -5630,6 +5943,7 @@ function updateCameraTarget(dt) {
 }
 
 function updateAmbient(dt) {
+  updateEnvironment(dt, false);
   for (const f of floaters) f.life += dt;
   if (floaters.length) floaters = floaters.filter(f => f.life < f.max);
   if (confetti.length) {
@@ -6150,6 +6464,21 @@ window.Hamlet = {
   saveGame, loadGame, deleteSavedGame, getSaveInfo: () => { const r = readSavedGame(); return r.status === 'ok' ? r.info : null; },
   showInspector, hideInspector, setSpeed, togglePause, zoomStep,
   setSkyPhase(p) { sky.phase = ((p % 1) + 1) % 1; },
+  getEnvironment() {
+    if (state) updateEnvironment(0, false);
+    const r3 = v => Math.round(v * 1000) / 1000;
+    return {
+      season: env.season, weather: env.weather, override: env.override,
+      cloud: r3(env.cloud), rain: r3(env.rain), snow: r3(env.snow), fog: r3(env.fog),
+      wet: r3(env.wet), snowCover: r3(env.snowCover)
+    };
+  },
+  setWeather(kind) {
+    if (kind !== 'auto' && !WEATHER_PRESETS[kind]) return false;
+    env.override = kind;
+    if (state) updateEnvironment(0, true);
+    return true;
+  },
   setMoney(v) { state.money = v; syncHUD(true); },
   setLanguage, getLanguage: () => currentLang, getPreferences, setAudioPrefs, getAudioState,
   playSfx: name => playSfx(name)

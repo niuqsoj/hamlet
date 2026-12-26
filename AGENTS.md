@@ -55,7 +55,7 @@ repository. Run and verify `index.html` directly.
 
 ## Project map
 
-Everything ships in `index.html` (~6.2k lines; ~4.7k lines of JS). The inline
+Everything ships in `index.html` (~6.5k lines; ~5.1k lines of JS). The inline
 `<script>` is one strict-mode IIFE closed at the very end; keep it that way.
 
 | Part | Responsibility |
@@ -63,17 +63,17 @@ Everything ships in `index.html` (~6.2k lines; ~4.7k lines of JS). The inline
 | `<style>` block | Design tokens, top bar (incl. quick-mute transition), toolbar, Demand/Status cards, inspector, zoom controls, ticker, hover pill, toasts, Budget/Help/Options/New City modals, Saved city box and startup resume prompt, animations, responsive breakpoints (`1280 / 1080 / 860 / 760 px`, `max-height 740 / 650`), reduced-motion CSS |
 | `<body>` markup | `<canvas id="game">` plus `#ui`: `#topbar` (5 top actions incl. `#btnMute`, `#btnOptions`), `#toolbar` (filled by JS), `#demandCard`, `#goalsCard`, `#inspector`, `#zoomControls`, `#ticker`, `#toasts`, `#hoverTip`, `#modalRoot`; static copy carries `data-i18n*` attributes |
 | `1. Helpers` | `clamp`/`lerp`, preferences (`PREF_KEY`, `loadPrefs`/`savePrefs`), inline `FR` dictionary + `tr`/`trCount`, locale `nf`/`percent`/`money`, cached `shade`/`rgba`, `mulberry32`, `hash2`, `hash3`, largest-remainder `apportion` |
-| `2. Game data` | `TOOLS` + inline SVG icons, `ZONES` caps/localized getters, `TIERS`, localized months/seasons, terrain `C` colors, building/car palettes, confetti colors |
-| `3. State & world generation` | Constants (`W/H/HW/HH`, `LABOR_RATIO`, `SKY_CYCLE`, `DAY_SECONDS`, `INITIAL_SEED`), module-level state/camera/input vars, tile helpers, `generateWorld`, `computeWaterDistances`, `buildStarterTown`, `resetGame`; **City save** block: `SAVE_KEY`/`SAVE_VERSION`, whitelist serializers (`serializeDeco`, `serializeDev`, `buildSaveData`), `validateSavedGame`, `readSavedGame`, `saveInfoFrom`, `formatSavedAt`, `saveGame`, `loadGame`, `deleteSavedGame`, `showSaveNotice`, `saveUi` |
+| `2. Game data` | `TOOLS` + inline SVG icons, `ZONES` caps/localized getters, `TIERS`, localized months, `seasonKeyOf`/`seasonOf`, `SEASON_MONTHS`/`SEASON_LABEL_KEYS`, terrain `C` colors, `SEASON_GROUND`, `WEATHER_PRESETS`/`WEATHER_BY_SEASON`, building/car palettes, confetti colors |
+| `3. State & world generation` | Constants (`W/H/HW/HH`, `LABOR_RATIO`, `SKY_CYCLE`, `DAY_SECONDS`, `INITIAL_SEED`), module-level state/camera/input vars (`env` derived cosmetic environment), tile helpers, `weatherKindFor`, `updateEnvironment`, `seasonGround`, `generateWorld`, `computeWaterDistances`, `buildStarterTown`, `resetGame`; **City save** block: `SAVE_KEY`/`SAVE_VERSION`, whitelist serializers (`serializeDeco`, `serializeDev`, `buildSaveData`), `validateSavedGame`, `readSavedGame`, `saveInfoFrom`, `formatSavedAt`, `saveGame`, `loadGame`, `deleteSavedGame`, `showSaveNotice`, `saveUi` |
 | `4. Economy & simulation` | `updateLandValues`, `recomputeStats`, `updateOccupancy`, `growCity`, `computeBudget`, `settleMonth`, `advanceCalendar`, `simulateDay`, `checkMilestones`, `getAdvice`, `maybeAutoNews`; structured news/toast keys and audio triggers |
 | `5. Camera & drawing utilities` | `w2s`/`s2w`/`screenToTile`, `makeP`, polygons/lines/circles, diamond helpers, `computeSky`, light collectors, `pushWindowLight`/`pushGlow` |
-| `6. Ground, roads, zones & nature` | `drawGround` (grass/sand/water/foam), `drawRoad`, `drawZone`, tree/bush/rock/flower drawing, `drawSmoke`, `drawCylinder` |
+| `6. Ground, roads, zones & nature` | `drawSnowCover`/`drawSnowDrifts`, `drawGround` (seasonal grass/sand/water/foam), `drawRoad` (wet/snow overlays + grid-space paint), `drawZone`, `SEASON_FOLIAGE`, seasonal tree/bush/rock/flower drawing, `drawSmoke`, `drawCylinder` |
 | `7. Building geometry helpers` | Face math (`fpt`, `faceQuad`, `faceBand`, `faceLine`), shadow/walls/roof helpers, window grids, doors, awnings, balconies, AC, roof signs, beacons |
 | `8a. Houses & apartments` | `drawHouse`, chimney, `drawCottageTile`, `drawApartmentTile` |
 | `8b. Shops, offices & towers` | `drawShopTile`, `drawOfficeTile`, `drawTowerTile` |
 | `8c. Industry, parks, lamps & traffic` | `drawFactoryTile`, `drawLampAt`, park helpers, `drawParkTile`, `drawBldg` dispatch + cut-off badge |
 | `9. Vehicles` | `carPos`, `pickNextRoad`, `spawnRoadTiles`, `targetCarCount`, `syncCars`, `updateCars`, `convexHull`, `drawVehicle` |
-| `10. Scene rendering` | Cloud sprite/backdrop, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
+| `10. Scene rendering` | Cloud sprite/backdrop, `drawWeatherBackdrop`/`drawWeatherVeil`/`drawWeatherFx`, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
 | `11. HUD, ticker, tools & tools application` | DOM cache (`btnMute`, `btnOptions`), `buildToolbar`/`syncToolButtons`, HUD sync, time UI, structured ticker (`newsFeed` objects), toasts (`activeToasts`), floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` with localized reasons and SFX hooks |
 | `12. Inspector & modals` | Localized inspector rendering, modal infrastructure, Budget/Help/Options/New City/resume HTML, `updateBudgetModal`, Options controls, Saved city box (`savedSummaryHtml`, `saveBoxInner`, `updateSaveBox`, `focusSaveAction`, `openResumeModal`), modal action dispatch, `startNewCity` |
 | `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility |
@@ -267,13 +267,14 @@ rename an element in the markup, update that list and any modal IDs used by
 ### Rendering
 
 - `renderScene` order is fixed: DPR transform + clear → deep-sky/dusk backdrop
-  fill → `drawBackdrop` (stars + cloud sprite) → save + camera → slab shadow and
-  sides → ground/water/road/zone pass back-to-front → sorted drawables
-  (buildings, parks, decos, lamps, cars; sort by `d` then `sx`) → restore →
-  dusk/night full-screen overlays → save + camera + lighting pass (lit-window
+  fill → `drawWeatherBackdrop` → `drawBackdrop` (stars + cloud sprite) →
+  save + camera → slab shadow and sides → ground/water/road/zone pass
+  back-to-front → `drawSnowDrifts` → sorted drawables (buildings, parks, decos,
+  lamps, cars; sort by `d` then `sx`) → restore → dusk/night full-screen
+  overlays → `drawWeatherVeil` → save + camera + lighting pass (lit-window
   polygon fills with globalAlpha then additive `screen` glow gradients) →
-  restore → save + camera for selected tile & hover preview → restore → floating
-  labels → confetti.
+  restore → `drawWeatherFx` (rain/snow/fog particles) → save + camera for
+  selected tile & hover preview → restore → floating labels → confetti.
 - `frameLights` is cleared at the top of each frame, **after** `computeSky()`
   and before world drawing. `pushWindowLight`/`pushGlow` are no-ops outside
   night, so moving these calls or `computeSky` changes what lights up. Lit
@@ -296,11 +297,25 @@ rename an element in the markup, update that list and any modal IDs used by
   road connections; 3- or 4-way junctions omit centre dashes, and isolated
   tiles draw a small white centre diamond. Keep the car lane offset `0.135`
   inside `RH` and the whole routine inside one `ctx.save()/restore()`.
+- **Cosmetic seasons/weather (`env`)** are derived runtime state, never saved
+  and never economic. `seasonKeyOf(month)` maps 2–4 spring, 5–7 summer, 8–10
+  autumn, else winter; weather is chosen in 5-day blocks by
+  `hash3(seed>>>0, block·131+7, month·17+3)` with `WEATHER_BY_SEASON` weights
+  and `WEATHER_PRESETS` targets (`cloud/rain/snow/fog/wet/snowCover`), plus
+  winter non-rain minimum `snowCover .16`. `updateEnvironment(dt, snap)` runs
+  every frame in `updateAmbient`, after `advanceCalendar` in `simulateDay`
+  (targets only), and snaps on `resetGame`/`loadGame`; `setWeather(kind)` is a
+  debug override (`'auto'` clears it) and resets on reset/load. Keep seasonal
+  palettes frozen tables (`SEASON_GROUND`, `SEASON_FOLIAGE`) and weather code
+  off `Math.random`, growth hashes and save validation (`SAVE_VERSION` stays
+  1). `drawWeatherVeil` must stay before the lighting pass and `drawWeatherFx`
+  after it; particles are stateless hashed loops with capped counts, no arrays.
 - `computeSky` formulas: 175 s loop, phase 0.36 start, `night = 1 −
   smoothstep(−0.30, 0.14, sun)`, `dusk = clamp(1 − |sun|/0.34, 0, 1)`. World
   night overlay and sky gradients are applied **after** world drawing; window
   re-lighting happens after that. Don't apply overlays before windows or lights
-  will dim to nothing.
+  will dim to nothing. Never overwrite `sky.night` for weather; mask stars and
+  modulate clouds/overlays separately.
 - Backdrop cloud sprite (`getCloudSprite`) is a baked 420×170 offscreen canvas
   with `filter = 'blur(14px)'`; drawing without re-blurring each frame is
   intentional. `drawMapSlab` does use one per-frame `ctx.filter = 'blur(16px)'`
@@ -445,7 +460,12 @@ rename an element in the markup, update that list and any modal IDs used by
   (`name`, `tip`, `levelNames`, `blurb`) reading `currentLang`.
 - Debug methods now include `openOptionsModal`, `openResumeModal`,
   `setLanguage(lang)`, `getLanguage()`, `getPreferences()`,
-  `setAudioPrefs(partial)`, `getAudioState()` and `playSfx(name)`.
+  `setAudioPrefs(partial)`, `getAudioState()`, `playSfx(name)`,
+  `getEnvironment()` and `setWeather(kind)`. `getEnvironment()` returns rounded
+  derived `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}`;
+  `setWeather('clear'|'cloudy'|'rain'|'snow'|'fog'|'auto')` sets the debug
+  override, snaps smoothed values and returns boolean (reset on
+  `resetGame`/`loadGame`).
   `setLanguage` saves prefs and calls `applyLanguage()` without touching town
   state; `setAudioPrefs` updates only audio keys (not `lang`), clamps volumes and
   applies/saves; `getAudioState` returns analyser RMS/peak for automated
@@ -490,6 +510,7 @@ rename an element in the markup, update that list and any modal IDs used by
 | Tier thresholds/grants/names/icons | `TIERS`, `checkMilestones`, status card, localized tier names in `FR`, PROMPT table, README table, fixtures (tier index/money) |
 | Starter town layout/counts/seeds | `buildStarterTown`, baseline stats in PROMPT §3, README at-a-glance/verification, AGENTS invariants; re-verify screenshots |
 | Road visual style (asphalt palette, sidewalks, white edge/centre markings, zebra crossings) | `C.roadTone`/`C.curb`, `drawRoad`, PROMPT §7.1, README visual checks + captures, this file; keep lane offset inside `RH` and refresh road screenshots |
+| Seasons/weather palette, schedule, overlays, debug env hooks | `SEASON_GROUND`/`SEASON_FOLIAGE`, `WEATHER_PRESETS`/`WEATHER_BY_SEASON`, `env`/`updateEnvironment`/`weatherKindFor`, `drawWeatherBackdrop`/`Veil`/`Fx`, `getEnvironment`/`setWeather`, PROMPT §6.1/§7.1/§8/§9, README day/night & debug & verification, this file; keep cosmetic, deterministic, SAVE_VERSION 1, snap on reset/load |
 | Car target/types/speeds | `targetCarCount`/`syncCars`/`updateCars`/`drawVehicle`, README traffic section, PROMPT §6.10, verification baseline cars count |
 | Sky cycle/lighting/overlay order | `computeSky`/`renderScene`/`drawBackdrop`/light collectors, PROMPT §6.1/§7.1, README day/night section, visual screenshots; music night variation reads `sky.night` |
 | Audio engine / music / SFX triggers / gains / defaults | Section 15 audio (`MUSIC_*`, `audioPad/Pluck/Bass/Bell`, `SFX`, `playSfx`, `updateAudioSettings`, gesture/visibility hooks), SFX calls in `applyTool`/`warnNoFunds`/`growCity`/`settleMonth`/`checkMilestones`/`openModal`/`closeModal`/`startNewCity`/global button click, Options audio controls/copy, README "Sound, music and language", PROMPT §6.11/§7.2–7.4/§8/§9, AGENTS invariants + audio verification step |
@@ -657,8 +678,13 @@ storage, New/Start-fresh preservation, exact 30-day continuation, desktop/mobile
 layout), touch Inspect/pinch regression (issue #1), road styling pass (issue
 #2: asphalt/sidewalk/white markings/zebra crossings inspected at fit, 2.4×,
 4.2× and 5.6× in day and night plus a synthetic straight/curve/junction/isolated
-road pattern, baseline and 30-day fixture unchanged) and refreshed screenshots
-passed with no console messages or errors. Not yet
+road pattern, baseline and 30-day fixture unchanged), cosmetic seasons/weather
+pass (clear/cloudy/rain/snow/fog override snapshots and visuals at fit, zoomed
+town and deep night, 270-day spring→summer→autumn→winter schedule,
+save→load environment fidelity with no weather fields in save JSON, mobile
+390 × 844 rain check, baseline/starter 30-day fixture unchanged, no console
+errors) and refreshed screenshots passed with no console messages or errors.
+Not yet
 verified: human listening on speakers/headphones, physical touch hardware,
 screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
 

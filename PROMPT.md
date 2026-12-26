@@ -281,6 +281,27 @@ painted expansion scenario are in §9.
   modals. `SKY_CYCLE = 175` s, start phase **0.36**. `sun = cos((phase − 0.5) × 2π)`,
   `night = 1 − smoothstep(−0.30, 0.14, sun)`, `dusk = clamp(1 − |sun| / 0.34, 0, 1)`.
   Phase 0.5 = noon, 0.0 = midnight, 0.25 = dawn, 0.75 = dusk.
+- **Cosmetic seasons/weather (`env`):** `seasonKeyOf(month)` maps months
+  (2–4 `spring`, 5–7 `summer`, 8–10 `autumn`, else `winter`); `seasonOf(month)`
+  returns the localized `Spring/Summer/Autumn/Winter` label. `env` is derived
+  runtime state, never saved and never economic:
+  `{season, weather, override, cloud, rain, snow, fog, wet, snowCover, target}`.
+  `weatherKindFor(seed, year, month, day)` is deterministic:
+  `block = floor(((year−1)·360 + month·30 + day−1)/5)` and
+  `r = hash3(seed>>>0, block·131+7, month·17+3)`, picking from
+  `WEATHER_BY_SEASON` cumulative weights:
+  spring `clear .40 / cloudy .24 / rain .26 / fog .10`,
+  summer `.54/.20/.21/.05`, autumn `.30/.26/.26/.18`,
+  winter `clear .24 / cloudy .28 / snow .32 / fog .16`.
+  `WEATHER_PRESETS` map each kind to target `{cloud, rain, snow, fog, wet,
+  snowCover}`; winter non-rain adds minimum `snowCover = .16`.
+  `updateEnvironment(dt, snap)` recomputes season/weather/targets every frame
+  (also in `updateAmbient`) and after `advanceCalendar(S)`; when not snapping it
+  exponentially smooths current values (`cloud .9`, `rain .8/1.8`, `snow
+  .8/1.8`, `fog .8`, `wet .85/.18`, `snowCover .5/.12` toward/away from
+  target). `resetGame` and `loadGame` set `override='auto'` and snap current
+  values from derived state; debug `setWeather(kind)` sets an override and snaps.
+  Weather never mutates tiles, stats, money, growth hashes or RNG streams.
 
 ### 6.2 Zones and building capacities
 
@@ -623,9 +644,11 @@ Run once at reset and once per simulated day before growth:
   `{kind:'bldg', zone, level, fill, seed}` plus optional integer `born` and
   `upgraded`. Derived `lv`, `poll`, `wdist`, `shore`, building `x/y/noRoad` and
   `stats` are not saved. Camera, selection, vehicles, floaters, confetti, news
-  feed, open modal, sky phase, audio and preferences are not saved. Saving the
-  same deterministic checkpoint must be small enough for `localStorage`
-  (measured ~44.6 KB in the 30-day extended test town).
+  feed, open modal, sky phase, audio, preferences and derived `env`
+  season/weather values/debug override are not saved; season/weather are derived
+  from the saved `seed`/`year`/`month`/`day` and reproduce identically on load.
+  Saving the same deterministic checkpoint must be small enough for
+  `localStorage` (measured ~44.6 KB in the 30-day extended test town).
 - **Reading/validation:** parse JSON and validate the whole payload into fresh
   detached objects before mutating anything. Require: version exactly 1;
   integer seed 1..2³²−1; finite savedAt; finite dayTimer 0..5; valid summary
@@ -710,6 +733,22 @@ Run once at reset and once per simulated day before growth:
   Undeveloped zones draw tinted hatched diamonds, animated
   dashed outlines, a bold R/C/I letter and a pulsing amber "!" badge when no
   street touches them.
+- Seasons & weather (cosmetic): `SEASON_GROUND` and `SEASON_FOLIAGE` recolor
+  grass, sand, park lawn, oaks, pines, bushes and flowers for spring / summer /
+  autumn / winter (spring equals the baseline palette). Autumn oaks turn
+  amber/rust; winter frosts the palette, mutes/browns oaks, suppresses wild and
+  garden flowers/flower beds, and puts snow caps on trees/roofs when cover is
+  active. Weather rendering layers: `drawWeatherBackdrop` (cool overcast wash,
+  fog/snow sky tint, before the cloud sprite and stars; cloud cover masks stars
+  and boosts cloud alpha), wet road sheen/darkening (`env.wet`) and snow
+  wash/drifts (`drawSnowCover` per tile + `drawSnowDrifts` after ground),
+  snow caps on `drawFlatRoof`, pitched house roofs and chimneys, `drawWeatherVeil`
+  after dusk/night overlays and **before** the lighting pass, and
+  `drawWeatherFx` after lighting (≤150 rain streaks, ≤120 snowflakes, 4
+  drifting fog bands; stateless hashed loops scaled by viewport area, no
+  particle arrays). `drawGround`, `drawRoad`, trees/bushes/flowers, parks and
+  roofs read `env.season`/`env.snowCover`/`env.wet` directly; no economic values
+  change.
 - Procedural architecture (all shapes drawn with Canvas primitives; windows,
   doors, awnings, balconies, roof units, tanks/silos, roof signs, beacons,
   smoke; palette/variant chosen by `seed`):
@@ -925,7 +964,14 @@ directly or on `DOMContentLoaded`):
   `openHelpModal()`, `openOptionsModal()`, `openNewCityModal()`,
   `openResumeModal()`, `closeModal()`, `showInspector(x, y)`, `hideInspector()`,
   `setSpeed(n)`, `togglePause()`, `setSkyPhase(p)`, `setMoney(v)`,
-  `saveGame()`, `loadGame()`, `deleteSavedGame()`, `getSaveInfo()`.
+  `getEnvironment()`, `setWeather(kind)`, `saveGame()`, `loadGame()`,
+  `deleteSavedGame()`, `getSaveInfo()`.
+- Environment hooks: `getEnvironment()` returns a rounded snapshot
+  `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}` after
+  refreshing targets from state; `setWeather(kind)` accepts
+  `'clear'|'cloudy'|'rain'|'snow'|'fog'|'auto'`, sets the debug override and
+  snaps smoothed values (returns boolean); `resetGame`/`loadGame` reset
+  `override` to `'auto'`.
 - Save hooks: `saveGame()` serializes/validates current state and writes
   `hamlet.save.v1`, returning boolean (no Options button needed; UI notice/toast
   and Options box update); `loadGame()` validates the saved payload and applies
@@ -969,7 +1015,14 @@ A rebuild is complete when all of the following hold in a desktop browser:
    foam, trees, clouds, 11 vehicles and UI panels render at fit zoom; elements
    are depth-sorted, no blank canvas, no overlapping top-bar widgets at
    ≥ 1280 px. A night phase (debug `setSkyPhase(0.8)`) shows navy sky, stars,
-   lit windows, lamps and glows while the UI stays readable.
+   lit windows, lamps and glows while the UI stays readable. Season/weather
+   checks: default Mar 1 Year 1 seed 20260421 is `spring`/`clear`; overriding
+   each of `clear/cloudy/rain/snow/fog` changes only visuals (cloud/rain/snow/
+   fog/wet/snowCover snapshots match presets, fixtures unchanged); advancing
+   through 270 simulated days cycles spring→summer→autumn→winter and selects
+   deterministic weather from `weatherKindFor`; winter snow shows frosty
+   ground, snow caps and flakes; save→load reproduces season/weather exactly
+   with no weather fields in the save JSON.
 3. Controls: toolbar clicks and keys 1–7 switch tools; left-drag paints
    contiguous road/zone tiles with correct costs; right-drag pans; wheel zooms
    around the cursor; WASD pans; F animates back to fit; Space pauses/resumes;
@@ -1092,6 +1145,10 @@ A rebuild is complete when all of the following hold in a desktop browser:
 - Audio is synthesized Web Audio only (no samples/audio files); signal levels and
   non-silence were checked programmatically, not judged by human listening or on
   physical speakers/phones. Only English and French (`fr-FR`) are bundled.
+- The `env` season/weather layer is cosmetic only: it has no growth, demand,
+  happiness, budget or audio effect. Weather particles/transitions are not
+  gated by `prefers-reduced-motion` (same as sky/water). Reduced-motion CSS and
+  ambience limits below still apply.
 - FPS/performance profiling on low-end or high-DPR hardware has not been
   recorded; the map slab drop shadow intentionally uses one per-frame
   `ctx.filter = 'blur(16px)'` pass and the cloud sprite blur is baked once.

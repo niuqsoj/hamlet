@@ -12,10 +12,11 @@ Everything is drawn and simulated procedurally in one `index.html` — **Vanilla
 JavaScript, Canvas 2D, CSS and Pointer Events**, with no build step, no
 dependencies, no external images or fonts, no network requests and no audio
 files (sound is synthesized with Web Audio).
-The game also has a live day/night cycle (about three minutes long), animated
-traffic, lit windows and street lamps at night, an inspector, an advisor, a
-monthly budget with an adjustable tax rate, milestone titles and a seeded map
-generator for starting a new city.
+The game also has a live day/night cycle (about three minutes long), four
+cosmetic seasons with deterministic weather (clear, cloudy, rain, snow and fog),
+animated traffic, lit windows and street lamps at night, an inspector, an
+advisor, a monthly budget with an adjustable tax rate, milestone titles and a
+seeded map generator for starting a new city.
 
 A gentle, fully procedural soundtrack and sound effects are synthesized live
 with the Web Audio API (no audio files), and the whole interface is playable in
@@ -81,11 +82,12 @@ the save intact.
 
 | | |
 | --- | --- |
-| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~303 KiB, no dependencies) |
+| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~318 KiB, no dependencies) |
 | **Map** | 22 × 22 isometric tiles (64 × 32 px diamonds) with a procedural bay and woodland |
 | **Starting city** | "Hamlet", a Settlement on **March 1, Year 1**, with **$10,000**, **9%** tax, **110 citizens**, **60 / 64 jobs**, **70% happiness** |
 | **Calendar** | All months are 30 days; a simulation day lasts 1.05 s / 0.52 s / 0.30 s at 1× / 2× / 3× |
 | **Day/night** | Independent 175-second ambient cycle; simulation pause does not freeze the sky |
+| **Seasons & weather** | Calendar seasons recolor ground/park/foliage/flowers; deterministic five-day cosmetic clear/cloudy/rain/snow/fog derived from seed + date; never saved or economic |
 | **Audio** | Procedural Web Audio music + SFX, on after the first interaction; quick mute, `M`, and per-channel volume in **Options** |
 | **Languages** | **English** and **Français** (`fr-FR`); auto-detects French browsers, switches live in Options, localizes dates/numbers |
 | **Persistence** | Manual single-slot city save in `localStorage['hamlet.save.v1']`, separate from language/audio preferences in `hamlet.prefs.v1`. A saved city is offered on startup; **New** never erases it. No autosave |
@@ -353,6 +355,24 @@ Click any tile with **Inspect**. The top-right card shows:
   travel 0.86–1.28 tiles/s, trucks 0.66–0.88 and buses 0.72–0.92, multiplied by
   1 / 2 / 2.7 at 1× / 2× / 3×. Trucks appear once industrial staffing exceeds 8;
   buses appear once population reaches 240. Cars never collide with each other.
+- **Seasons and weather** are cosmetic and deterministic, derived from the
+  saved `seed` and calendar (`month`/`day`/`year`) without touching growth,
+  budget or save format. March–May is Spring, June–August Summer,
+  September–November Autumn and December–February Winter; ground, sand, park
+  lawns, oaks, pines, bushes and flower beds use seasonal palettes (spring is
+  the baseline look; winter frosts the map, mutes oaks and suppresses flowers).
+  Weather is chosen in deterministic five-day blocks by a hash of seed and
+  calendar: Spring `clear 40% / cloudy 24% / rain 26% / fog 10%`, Summer
+  `54 / 20 / 21 / 5`, Autumn `30 / 26 / 26 / 18`, Winter
+  `clear 24% / cloudy 28% / snow 32% / fog 16%`. `env` smoothly blends cloud
+  cover, rain, snow, fog, wetness and snow cover in real time: overcast dims the
+  sky and masks stars, rain darkens/wets roads with streaks, snow adds white
+  ground/road drifts plus caps on trees, roofs and chimneys with falling flakes,
+  and fog adds haze and drifting low banks. Weather particles and transitions
+  keep running while paused or when a modal is open, like the sky and water.
+  `window.Hamlet.getEnvironment()` reports it and `setWeather(kind)` previews a
+  kind (`clear|cloudy|rain|snow|fog|auto`) for debugging; there is no weather
+  audio and no gameplay effect yet.
 - Each building seed chooses palette and silhouette variants deterministically.
   Factories animate smoke puffs; trees and bushes sway; water sparkles and
   pulses foam at the shoreline. Sound and music are synthesized separately; see
@@ -504,25 +524,29 @@ of the body. Its banner comments number the major sections:
    cached color shading, seeded PRNG (`mulberry32`), coordinate hashes
    (`hash2` / `hash3`), largest-remainder apportionment.
 2. **Game data** — tool definitions and inline SVG icons, zone caps/names,
-   milestone tiers, months, terrain colors, and building/car palettes, with
-   language-aware getters for displayed names.
+   milestone tiers, months, season keys, terrain colors, seasonal ground /
+   foliage palettes, weather presets and season weights, and building/car
+   palettes, with language-aware getters for displayed names.
 3. **State and world generation** — 22 × 22 tiles, seeded coastline, BFS water
-   distances, decoration scatter, starter town, `resetGame(seed)`, and the
-   versioned city-save validator/serializer, loader, delete helpers and startup
-   resume prompt.
+   distances, decoration scatter, starter town, `resetGame(seed)`, the derived
+   cosmetic `env` (season/weather/cloud/rain/snow/fog/wetness/snow cover) with
+   `weatherKindFor`/`updateEnvironment`, and the versioned city-save
+   validator/serializer, loader, delete helpers and startup resume prompt.
 4. **Economy and simulation** — land value, stats, occupancy, growth/upgrades,
    budget, month settlement, tier milestones, advisor, auto-news, cars.
 5. **Camera and drawing utilities** — world/screen transforms, ISO inverse,
-   primitives, ground/water/road/zone rendering (slate asphalt, pale sidewalks,
-   white edge/centre markings, zebra crossings), trees, smoke, cylinders.
+   primitives, seasonal ground/nature palettes, road rendering (slate asphalt,
+   pale sidewalks, white markings, zebra crossings, wet/snow overlays), snow
+   drifts, trees, smoke, cylinders.
 6. **Building geometry and architecture** — windows, doors, awnings, balconies,
    chimneys, roof signs, beacons; houses, apartments, shops, offices, towers,
    factories.
 7. **Industry, parks, lamps and traffic** — park variants, lamp posts, smoke
    stacks, silos, vehicle spawning/routing/hulls.
-8. **Scene rendering** — backdrop sky/stars/cloud sprite, night sky, slab
-   shadow and earth sides, ground pass, sorted structure/traffic pass, dusk and
-   night overlays, light pass, selection/hover previews, floaters and confetti.
+8. **Scene rendering** — backdrop sky/stars/cloud sprite, weather sky wash/veil/particles,
+   night sky, slab shadow and earth sides, ground pass, sorted structure/traffic
+   pass, dusk and night overlays, light pass, selection/hover previews, floaters
+   and confetti.
 9. **HUD, tools and input glue** — DOM cache, toolbar, stat/demand/tier syncing,
    ticker, toasts, hover pill, tool validation/application (`canApply`,
    `applyTool`), inspector, modals, camera controls, Pointer Events, pinch,
@@ -543,17 +567,20 @@ of the body. Its banner comments number the major sections:
   inverse maps a world point back through `u = x/32`, `v = y/16 − 1`,
   `gx = round((u + v)/2)`, `gy = round((v − u)/2)`. (`round`, not `floor`: tile
   centres sit on integers.)
-- Each frame: clear → optional night/dusk sky backdrop → baked-soft cloud sprite
-  and stars → camera transform → slab shadow/sides → back-to-front ground, water,
-  road and zone pass → depth-sorted pass of buildings, parks, decorations, lamps
-  and vehicles → screen-space dusk/night overlays → lighting pass (re-fill lit
-  window polygons, then additive `screen` glow gradients for lamps, spill light,
-  headlights and beacons) → selected tile and tool hover preview → floating cost
-  and upgrade labels → confetti.
+- Each frame: clear → optional night/dusk sky backdrop → weather sky wash and
+  baked-soft cloud sprite/stars → camera transform → slab shadow/sides →
+  back-to-front ground, water, road and zone pass → snow drifts → depth-sorted
+  pass of buildings, parks, decorations, lamps and vehicles → screen-space
+  dusk/night overlays → weather veil → lighting pass (re-fill lit window
+  polygons, then additive `screen` glow gradients for lamps, spill light,
+  headlights and beacons) → rain/snow/fog particles → selected tile and tool
+  hover preview → floating cost and upgrade labels → confetti.
 - Depth for tile contents is `x + y + 1`; decorations add their local offset;
   vehicles use continuous `px + py` so they interleave correctly with buildings.
 - Map slab has a 17-unit soil edge and a per-frame blurred drop shadow; water,
-  shore foam, cloud drift, roof smoke and tree sway are time-driven.
+  shore foam, cloud drift, roof smoke, tree sway, weather transitions and
+  particles are time-driven. Weather particles are stateless hashed loops with
+  capped counts (~150 rain, ~120 snow, 4 fog bands) and no particle arrays.
 - Render is `requestAnimationFrame`-driven; frame `dt` is capped at 0.05 s. The
   simulation advances by whole days with up to four catch-up steps per frame.
   No adaptive quality or performance governor exists.
@@ -566,7 +593,10 @@ of the body. Its banner comments number the major sections:
 - **New** generates a random seed and rebuilds the world and starter town.
   Simulation day rolls for growth/upgrades and window lighting are hash-based;
   vehicle spawning/routing, park variants, free-tree bulldozing and new-city
-  seeds use `Math.random`.
+  seeds use `Math.random`. Seasonal palettes and the five-day weather schedule
+  are also pure functions of saved seed/calendar (`hash3`, no `Math.random`),
+  so a saved town reloads with the same season and weather and never consumes
+  RNG state used by simulation or traffic.
 - Persistence is explicit and local: interface preferences are stored under
   `localStorage['hamlet.prefs.v1']`, and at most one manually saved city is
   stored under `localStorage['hamlet.save.v1']`. A save captures tile
@@ -605,6 +635,8 @@ of the body. Its banner comments number the major sections:
 | `showInspector(x, y)`, `hideInspector()` | methods | Open/close the inspector |
 | `setSpeed(1..3)`, `togglePause()` | methods | Time controls (same as top-bar buttons) |
 | `setSkyPhase(p)`, `setMoney(v)` | methods | Debug helpers to set the ambient day/night phase or treasury |
+| `getEnvironment()` | method | Return derived cosmetic environment `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}` |
+| `setWeather(kind)` | method | Debug override for `'clear'`, `'cloudy'`, `'rain'`, `'snow'`, `'fog'` or `'auto'`; snaps the smoothed values and returns boolean; resets on `resetGame`/`loadGame` |
 | `setLanguage(lang)`, `getLanguage()` | methods | Switch/query the UI language (`'en'` or `'fr'`); saves preferences and re-renders live |
 | `getPreferences()`, `setAudioPrefs(partial)` | methods | Inspect `{lang, musicOn, sfxOn, musicVol, sfxVol, muted}` or update audio fields (`musicOn`, `sfxOn`, `musicVol`, `sfxVol`, `muted`); saves and applies live |
 | `getAudioState()` | method | Audio snapshot: `{supported, unlocked, contextState, playingMusic, barIndex, musicOn, sfxOn, musicVol, sfxVol, muted, rms, peak}` |
@@ -612,9 +644,9 @@ of the body. Its banner comments number the major sections:
 
 > [!NOTE]
 > `simulateDays`, `applyTool`, `setMoney`, `resetGame`, `setLanguage`,
-> `setAudioPrefs`, `saveGame`, `loadGame`, `deleteSavedGame`, `playSfx` and the
-> camera getter mutate live state, storage or preferences; this is a debug
-> surface, not a security boundary. See
+> `setAudioPrefs`, `saveGame`, `loadGame`, `deleteSavedGame`, `setWeather`,
+> `playSfx` and the camera getter mutate live state, storage or preferences;
+> this is a debug surface, not a security boundary. See
 > [PROMPT.md](PROMPT.md) for the full self-contained build specification and
 > [AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
 
@@ -725,9 +757,9 @@ emitted; the only network request was the HTML document.
 - **README captures:** five 1440 × 900 CSS captures from the shipped page were
   inspected: `hero-day.webp`, `night.webp`, `budget.webp` and `inspector.webp`
   over the deterministic 120-day demo town (412 citizens, Town, tier 3), plus
-  `french.webp`, refreshed in the road-styling pass to show the French Options
-  panel with the Saved city summary/actions over the same town (1800 × 1125
-  WebP from real Chrome).
+  `french.webp`, refreshed in the seasons/weather pass in clear weather over the
+  same town to show the French Options panel with the Saved city
+  summary/actions (1800 × 1125 WebP from real Chrome).
 
 Checked on **2026-12-21** in real **Windows Chrome 159.0.8154.59** through the
 global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
@@ -744,6 +776,18 @@ global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
   (`tierIndex` 1), and baseline stats unchanged (110 pop, 60 / 64 jobs, 70%
   happy, demand 31 / 80 / 43, 18 streets, 2 parks, 23 buildings, 11 cars). No
   console messages or errors.
+- **Seasons and weather (2026-12-26, Windows Chrome 159.0.8154.108):** seed
+  20260421 on Mar 1 Year 1 derives `spring` / `clear` (`cloud 0.08`, all other
+  env values 0) with baseline stats unchanged. `setWeather('rain' | 'snow' |
+  'fog' | 'cloudy' | 'clear')` snapped presets and rejected an invalid kind;
+  clear/wet/snow/drift/roof/tree overlays and particles were inspected at fit,
+  zoomed day, and deep-night zoom. A 270-day run stepped spring → summer →
+  autumn → winter with deterministic `weatherKindFor` results (including snow
+  in winter); save→load after 95 days restored the same `summer` / `clear`
+  environment, and `hamlet.save.v1` contained no weather/season fields. The
+  baseline and 30-day fixture (116 pop, 63/88 jobs, 5 upgrades, $10,422.24,
+  caps 130/48/40) remained unchanged; the 390 × 844 rain/mobile check and all
+  screenshots produced no console messages or errors.
 - **Road styling (issue #2, 2026-12-26, Windows Chrome 159.0.8154.108):**
   `drawRoad` was inspected at fit zoom, 2.4×, 4.2× and 5.6× in daylight and deep
   night, plus a synthetic layout with straight, curved, T/cross-junction and
@@ -811,10 +855,16 @@ profiling, or browsers other than Chrome.
 - **Two languages.** English and French (`fr-FR`) are bundled; adding another
   language requires extending the inline dictionary and locale formatting. The
   repository docs stay English apart from the French screenshot.
+- **Weather is cosmetic and silent.** Seasons and clear/cloudy/rain/snow/fog
+  weather change rendering only (palettes, snow/wet overlays, particles, sky
+  dimming); they do not affect growth, demand, happiness, budget or audio, and
+  `prefers-reduced-motion` does not gate their canvas animation. Weather never
+  enters the save format and is derived from the saved seed and calendar.
 - **No performance telemetry or adaptive quality.** The slab drop shadow uses a
   per-frame `ctx.filter = 'blur(16px)'` pass; it looked fine in Chrome desktop
   checks but has not been profiled on low-end hardware or high-DPR screens.
-  `prefers-reduced-motion` only disables CSS animations, not canvas ambience.
+  `prefers-reduced-motion` only disables CSS animations, not canvas ambience
+  or weather particles.
 - **No security or anti-cheat boundary.** `window.Hamlet` exposes live
   objects and mutation helpers for debugging; single-player only.
 - **Total conversion on New.** The New City confirmation replaces the current
