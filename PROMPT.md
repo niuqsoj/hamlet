@@ -52,10 +52,14 @@ Non-negotiables:
    icons and a `data:` SVG favicon so `/favicon.ico` is not requested. All art
    is procedural Canvas 2D + DOM/CSS, and all music/SFX are synthesized at
    runtime with the Web Audio API.
-3. **No game-state persistence; preferences only.** Refresh resets to the
-   seeded starter town; New generates a fresh random map. Only interface
-   preferences (`lang`, `musicOn`, `sfxOn`, `musicVol`, `sfxVol`, `muted`) are
-   stored, under `localStorage['hamlet.prefs.v1']`, guarded by `try/catch`.
+3. **Bounded local persistence: preferences plus one manual city save.**
+   Interface preferences (`lang`, `musicOn`, `sfxOn`, `musicVol`, `sfxVol`,
+   `muted`) live under `localStorage['hamlet.prefs.v1']`; at most one explicit
+   city snapshot lives separately under `localStorage['hamlet.save.v1']`.
+   Nothing is saved automatically or sent over the network. With no save,
+   refresh starts the seeded starter town; with a valid save, launch asks
+   whether to continue it or start fresh. New generates a fresh random map and
+   never erases the save. Both keys are guarded by `try/catch`; see §6.13.
 4. **Audio is part of the experience.** A lazy Web Audio engine creates/resumes
    only after the first user gesture, plays procedural cozy music plus short
    SFX (independent toggles/volumes, quick mute and `M`), suspends in hidden
@@ -239,15 +243,17 @@ painted expansion scenario are in §9.
 | `H` or `?` | Open Help modal |
 | `M` | Toggle master mute (only when no modal is open; Options modal has its own mute toggle) |
 | `+` / `=` / `-` | Zoom step around anchor |
-| `Esc` | Close modal → else close inspector → else return to Inspect |
+| `Esc` | Close modal (ignored by the startup saved-city prompt) → else close inspector → else return to Inspect |
 | Top-bar buttons | Budget, speaker quick-mute, Help, Options, New; all action labels become icon-only at ≤ 1280 px |
 | Zoom buttons | + (×1.25), − (×0.8), recenter |
 | Touch one finger | Active build tool paints; Inspect taps select |
 | Touch two fingers | Pinch zoom + pan around midpoint |
 
-- Modals (Budget, Help, Options, New City) freeze simulation and vehicle
-  movement; they do not freeze the ambient sky, water, cloud, sway or the
-  music engine. Canvas events stop when the pointer is over DOM panels.
+- Modals (Budget, Help, Options, New City and the startup saved-city prompt)
+  freeze simulation and vehicle movement; they do not freeze the ambient sky,
+  water, cloud, sway or the music engine. Canvas events stop when the pointer
+  is over DOM panels. The saved-city prompt has no close × and ignores backdrop
+  clicks and `Esc`; only Continue saved city or Start fresh resolves it.
 - Window `blur` clears held keys, ends strokes/pans and drops pointer captures.
 
 ## 6. Simulation specification
@@ -537,9 +543,10 @@ Run once at reset and once per simulated day before growth:
 - **Visibility & controls:** `visibilitychange` to hidden stops the scheduler
   and suspends the context; becoming visible resumes it and restarts music if
   allowed. Top-bar speaker button and `M` toggle `prefs.muted`; Options has
-  Music/SFX toggles, 0–100 sliders, **Mute all sound** and the language
-  selector. Any preference change updates gain/music scheduling immediately and
-  is persisted. Measured desktop output at defaults: music RMS ≈ 0.02–0.06 /
+  Music/SFX toggles, 0–100 sliders, **Mute all sound**, the language
+  selector and the **Saved city** controls. Any preference change updates
+  gain/music scheduling immediately and is persisted separately from
+  `hamlet.save.v1`. Measured desktop output at defaults: music RMS ≈ 0.02–0.06 /
   peaks ≤ ~0.16; SFX peaks ≈ 0.05–0.11; no clipping.
 
 ### 6.12 Localization, preferences & formatting
@@ -550,9 +557,10 @@ Run once at reset and once per simulated day before growth:
   first preferred language starts with `fr` (word boundary), else `'en'`. Stored
   JSON is validated (`lang` en/fr, booleans, volumes clamped 0–100 and rounded);
   `localStorage.getItem/setItem` are wrapped in `try/catch` so blocked storage
-  falls back to session-only values. No game state is ever stored.
+  falls back to session-only values. Game state is stored only in the separate
+  manual save described in §6.13, never in `hamlet.prefs.v1`.
 - **Translation engine:** English source strings are the keys; a complete
-  inline `FR` map (≈340 entries) supplies French. `tr(key, params)` returns the
+  inline `FR` map (≈370 entries) supplies French. `tr(key, params)` returns the
   French value when `currentLang === 'fr'` and the key exists, else the English
   key, then replaces `{name}` tokens from `params`. `trCount(n, one, many,
   params)` selects singular for English `|n| === 1` and French `|n| ≤ 1`, binding
@@ -590,6 +598,83 @@ Run once at reset and once per simulated day before growth:
   language button inside Options. `setLanguage(lang)` accepts `'en'|'fr'`,
   saves, applies and returns boolean; it never resets or pauses the town.
   Ticker headings and toasts are stored as keys/params so history re-renders.
+
+### 6.13 City save, validation and startup resume
+
+- **Storage contract:** manual single slot under `SAVE_KEY = 'hamlet.save.v1'`,
+  format `SAVE_VERSION = 1`, fully separate from preferences. There is no
+  autosave. Every `localStorage` read/write/remove for the save is wrapped so
+  blocked or full storage fails gracefully with a localized inline/toast error
+  and leaves the current town and any existing save unchanged. The write is a
+  single `setItem` after serializing the snapshot. Saving is available from
+  Options, which already freezes simulation, so the snapshot is taken from a
+  still town.
+- **Payload shape:**
+  `{version: 1, savedAt: <epoch ms>, seed, dayTimer, summary: {pop}, state, tiles}`.
+  `state` contains only `money, taxRate, speed, paused, day, month, year,
+  dayCount, tipIndex, tierIndex, history, flags, seed, built, bulldozed,
+  upgraded`. `tiles` is a 484-entry array in row-major order with
+  `{ground, tone, seed, deco, dev}`. Each decoration stores only
+  `{type, variant, ox, oy, s, seed}`. `dev` is whitelisted by kind: road
+  `{kind:'road'}`; park `{kind:'park', variant, seed}`; zone
+  `{kind:'zone', zone}`; building
+  `{kind:'bldg', zone, level, fill, seed}` plus optional integer `born` and
+  `upgraded`. Derived `lv`, `poll`, `wdist`, `shore`, building `x/y/noRoad` and
+  `stats` are not saved. Camera, selection, vehicles, floaters, confetti, news
+  feed, open modal, sky phase, audio and preferences are not saved. Saving the
+  same deterministic checkpoint must be small enough for `localStorage`
+  (measured ~44.6 KB in the 30-day extended test town).
+- **Reading/validation:** parse JSON and validate the whole payload into fresh
+  detached objects before mutating anything. Require: version exactly 1;
+  integer seed 1..2³²−1; finite savedAt; finite dayTimer 0..5; valid summary
+  population; state types/ranges (money finite ±1e12, taxRate integer 5–15,
+  speed 1–3, paused boolean, day 1–30, month 0–11, year 1–9999, dayCount/tipIndex/
+  counters non-negative integers, tierIndex 0..5, all eight flags boolean,
+  history length ≤ 6 with valid month/year, revenue/expenses in 0..1e12 and
+  net in ±1e12); exactly 484 tiles with ground
+  grass/sand/water, tone 0–4, uint seed, clean decoration list (known types
+  `oak|pine|bush|rock|flowers`, variant 0–2, ox/oy ±1, s 0.3–2.5, uint seed,
+  max 12 per tile); valid `dev` shapes; water has no decorations or
+  development; building zone valid, level 1..3, integer fill 0..cap, uint seed;
+  optional born/upgraded 0..1e9. Missing, corrupt, wrong-version, truncated or
+  invalid data is treated as no usable save; loading it returns false and leaves
+  the current town untouched. Only whitelisted typed fields are restored; saved
+  text is never inserted as HTML.
+- **Save UI and actions:** `saveGame()` returns false without mutating storage
+  if serialization/storage fails; on success it sets a good `saveUi.notice`,
+  updates the open Options save section in place and preserves focus on its
+  primary button (or shows a toast when Options is closed). It overwrites the
+  slot without a confirmation step. `deleteSavedGame()` removes only
+  `hamlet.save.v1`, sets a notice/toast, and never changes the current town.
+  `readSavedGame()` returns `{status:'ok'|'empty'|'invalid'|'blocked', save,
+  info}`; `info` is `{savedAt, day, month, year, pop, money}`. Summary display
+  uses the HUD date template with `monthFull`, localized population/money and
+  an `Intl.DateTimeFormat` local short date+time.
+- **Load pipeline:** validate first; on failure leave everything live
+  unchanged. On success close any modal, clear active toasts and transient
+  arrays/selection/hover/pointers, rebuild 484 tile objects with fresh `deco`/
+  `dev` copies, restore state (tool reset to Inspect, stats null), restore
+  `dayTimer`, recompute water distances → land values → stats → land values →
+  stats, call `checkMilestones(true)` (silent; no grant, no toast, no confetti),
+  `syncCars(true)`, hide inspector, reset camera fit, seed one "welcome back"
+  news line, reset HUD caches, sync HUD/ticker, and show a "Welcome back" toast.
+  Do **not** run `updateOccupancy()` during load: stored building fills are the
+  player's saved occupancy and must be preserved. State speed/paused restore as
+  saved; camera, tool and sky do not. Loaded cities continue deterministically:
+  extending an uninterrupted run by 30 simulated days must produce identical
+  state, stats, money, history and tiles as loading the same checkpoint and
+  simulating 30 days.
+- **Startup resume:** after `init()` builds the normal seeded starter town,
+  binds events and refreshes audio UI, if `readSavedGame().status === 'ok'`, open
+  a quiet `resume` modal (no open SFX, no audio context). It shows eyebrow
+  "Saved city", title "Continue your Hamlet?", explanatory copy, saved summary
+  and two buttons: **Start fresh** and primary, auto-focused **Continue saved
+  city**. Start fresh only closes the modal, releasing the already-built
+  starter town and leaving the save intact. Continue calls `loadGame()`; failure
+  leaves the prompt open. The prompt has no ×, does not close on backdrop click,
+  and ignores `Esc`. Language switches re-render it quietly in the new language.
+  Every launch with a valid save repeats the prompt, even if the previous
+  session chose Start fresh or New.
 
 ## 7. Presentation and interface
 
@@ -702,9 +787,10 @@ Run once at reset and once per simulated day before growth:
   at every wrap/language (92 px desktop, 158 px at 390 px mobile), max 480 px
   wide, stack gap 8.
 - **Modals** overlay z-index 80, blurred backdrop, centred cream sheet, radius
-  25, max-height `100vh − 36px`, overflow auto, close × at top-right, entrance
-  scale/slide animation. `modalMode` is `'budget' | 'help' | 'options' |
-  'newcity' | null`; all pause simulation/traffic.
+  25, max-height `100vh − 36px`, overflow auto, close × at top-right (except the
+  startup saved-city prompt), entrance scale/slide animation. `modalMode` is
+  `'resume' | 'budget' | 'help' | 'options' | 'newcity' | null`; all pause
+  simulation/traffic.
 
 ### 7.3 Modals
 
@@ -724,26 +810,63 @@ Run once at reset and once per simulated day before growth:
   zones, demand bars, monthly ledger, skyline/tiers); two boxes: color legend
   (Residential, Commercial, Industrial, Park, Street) and controls grid
   (Left-drag, Right-drag, WASD/arrows, Scroll, Space, 1–7, F, M, Esc); costs
-  footnote; "Got it, Mayor" button. All copy localized via `tr`.
+  footnote; a note that Hamlet does not save automatically and pointing to
+  Options → Saved city for the one local town slot; "Got it, Mayor" button. All
+  copy localized via `tr`.
 - **Options:** narrow sheet with eyebrow "Settings" (`Réglages`), title
-  "Options", explanatory sub; language box (`Language`/`Langue`, two `.lang-btn`
+  "Options", explanatory sub mentioning settings are remembered and the city
+  can be saved below; language box (`Language`/`Langue`, two `.lang-btn`
   buttons English/Français with `.active` + `aria-pressed`); audio box with
   Music toggle + Volume slider/output (0–100, `%`), Sound effects toggle +
   Volume slider/output, disabled styling when toggled off; mute-all toggle that
-  syncs with `prefs.muted` and the top-bar speaker button; preference note;
-  "Back to the city" button. Toggle buttons expose `aria-pressed` and localized
-  `aria-label`; sliders save/update live; language click calls `setLanguage()`
-  and `applyLanguage()` reopens this modal quietly, focusing the active
-  language button. No "Apply" step.
+  syncs with `prefs.muted` and the top-bar speaker button; a **Saved city**
+  (`Ville enregistrée`) box; "Back to the city" button. Toggle buttons expose
+  `aria-pressed` and localized `aria-label`; sliders save/update live;
+  language click calls `setLanguage()` and `applyLanguage()` reopens this modal
+  quietly, focusing the active language button. No "Apply" step.
+  - Saved-city box with no usable save: short explanation ("Keep this Hamlet
+    on this device so you can continue later. One city can be saved at a
+    time.") and primary **Save city** (`Enregistrer la ville`).
+  - With a save: shows local saved time (`Saved {when}` / `Enregistrée :
+    {when}`), game date via `{month} {day} · Year {year}` with full month, and
+    `Population {pop} · Treasury {money}`; primary **Save city**, **Load saved
+    city** (`Charger la ville enregistrée`) and quiet-danger **Delete save**
+    (`Supprimer la sauvegarde`); note that saving replaces the stored city and
+    loading replaces the current town.
+  - **Load saved city** swaps the box to an inline confirmation: "Replace your
+    current city with the saved one? Unsaved progress in the current town will
+    be lost." with Cancel and primary Load saved city. Confirming runs
+    `loadGame()`, closes Options on success, and leaves the confirmation with a
+    bad notice on failure.
+  - **Delete save** swaps to an inline confirmation: "Delete the saved city?
+    Your current city will stay as it is." with Cancel and danger **Delete
+    saved city**. Cancel restores the prior button and focus; confirming removes
+    only the save and shows a good notice.
+  - **Save city** overwrites immediately, shows a good notice (or a bad
+    storage error), refreshes the summary and returns focus to the Save button.
+    A save/delete/load inline notice is a status line inside the box; when the
+    action is invoked through the debug API with Options closed, the same
+    message appears as a localized toast. Language switching while Options is
+    open preserves the current confirmation or notice and retranslates it.
 - **New City:** small sheet with gold refresh icon, eyebrow "New map", title
   "Start a new city?", explanation, three bullets (new shoreline/forest, same
-  cozy starter street, clean $10,000/March 1), buttons "Keep my city" / primary
-  "Found a new city". Confirming calls `startNewCity()` → random seed → reset →
-  toast "A fresh start". All copy localized.
-- All modals: backdrop click, × button, `[data-close]` buttons or `Esc` close;
-  auto-focus `.modal-close` on open; body of modal selectable while HUD remains
-  non-selectable. Opening plays the soft `open` SFX, closing plays `close`
-  (quiet re-renders on language switch suppress `open`).
+  cozy starter street, clean $10,000/March 1), a note that any saved city stays
+  available in Options, buttons "Keep my city" / primary "Found a new city".
+  Confirming calls `startNewCity()` → random seed → reset → toast "A fresh
+  start", without touching the save. All copy localized.
+- **Saved-city prompt (`resume`):** narrow sheet with mint save/disk icon,
+  eyebrow "Saved city", title "Continue your Hamlet?", explanation that a saved
+  city is waiting and starting fresh will not delete it, saved summary block
+  (same fields as Options), note that starting fresh keeps the save available
+  in Options, buttons "Start fresh" and primary **Continue saved city**
+  (`Reprendre la ville enregistrée`). No close button. Opened quietly on
+  startup with focus on Continue; language switch re-renders it quietly.
+- All modals except the startup saved-city prompt: backdrop click, × button,
+  `[data-close]` buttons or `Esc` close; auto-focus `[data-autofocus]`, else
+  `.modal-close`, else the first button on open; body of modal selectable while
+  HUD remains non-selectable. Opening plays the soft `open` SFX, closing plays
+  `close` (quiet re-renders on language switch suppress `open`). The saved-city
+  prompt only resolves via its two action buttons.
 
 ### 7.4 Responsive behavior
 
@@ -756,8 +879,11 @@ Run once at reset and once per simulated day before growth:
   two rows around 500 px but three rows/138 px tall at 390 px; bottom horizontal
   toolbar above ticker; compact right-bottom demand card with no title; hidden
   zoom controls; inspector as bottom sheet above dock; two-line ticker;
-  single-column budget/help grids; Options modal fits 390 px (345 × 639 measured);
-  smaller modal padding/title; touch tooltips/kbd hidden; toast top comes from
+  single-column budget/help grids; Options modal fits 390 px (346 × 808 measured
+  after animation, internal scroll for the added Saved city box, all controls
+  reachable including Back to the city); resume prompt 346 × 417 fits without
+  scrolling; smaller
+  modal padding/title; touch tooltips/kbd hidden; toast top comes from
   `computeLayout()` below the live top bar, measured 158 px at 390 px);
   **max-height 740 & min-width 761** (hide advisor, smaller toolbar/tool buttons
   and demand track); **max-height 650** (shift demand card to left 78, hide
@@ -777,16 +903,26 @@ directly or on `DOMContentLoaded`):
 - Getters: `state` (live state), `tiles` (live tile array), `cars` (live vehicle
   array), `camera` (live camera `{x, y, zoom, fitZoom, target, userMoved}`),
   `layout` (live safe-area layout `{ax, ay, availW, availH, left, right, top, bottom}`),
-  `modalMode` (`null | 'budget' | 'help' | 'options' | 'newcity'`).
+  `modalMode` (`null | 'resume' | 'budget' | 'help' | 'options' | 'newcity'`).
 - Constants: `TOOLS`, `ZONES`, `TIERS`, `DAY_SECONDS`; displayed `name`/`tip`/
   `levelNames`/`blurb` getters follow the current language.
 - Methods: `setTool(id, silent?)`, `applyTool(tool, x, y)`, `canApply(tool, x, y)`,
   `simulateDay()`, `simulateDays(n)`, `recomputeStats()`, `updateLandValues()`,
   `updateOccupancy()`, `syncHUD(force?)`, `fitView(animate)`, `recenterView()`,
   `zoomStep(factor)`, `resetGame(seed)`, `startNewCity()`, `openBudgetModal()`,
-  `openHelpModal()`, `openOptionsModal()`, `openNewCityModal()`, `closeModal()`,
-  `showInspector(x, y)`, `hideInspector()`, `setSpeed(n)`, `togglePause()`,
-  `setSkyPhase(p)`, `setMoney(v)`.
+  `openHelpModal()`, `openOptionsModal()`, `openNewCityModal()`,
+  `openResumeModal()`, `closeModal()`, `showInspector(x, y)`, `hideInspector()`,
+  `setSpeed(n)`, `togglePause()`, `setSkyPhase(p)`, `setMoney(v)`,
+  `saveGame()`, `loadGame()`, `deleteSavedGame()`, `getSaveInfo()`.
+- Save hooks: `saveGame()` serializes/validates current state and writes
+  `hamlet.save.v1`, returning boolean (no Options button needed; UI notice/toast
+  and Options box update); `loadGame()` validates the saved payload and applies
+  it without a UI confirmation, returning boolean and leaving the current town
+  untouched on failure; `deleteSavedGame()` removes the slot and returns
+  boolean; `getSaveInfo()` returns `{savedAt, day, month, year, pop, money}` for
+  a valid save or `null`; `openResumeModal()` opens the startup saved-city
+  prompt only when a valid save exists and returns boolean. These bypass dialog
+  confirmation by design and are debug helpers, not a security boundary.
 - Localization/audio hooks: `setLanguage('en'|'fr')` (saves prefs, re-renders
   live, returns boolean), `getLanguage()` → `'en'|'fr'`,
   `getPreferences()` → `{lang, musicOn, sfxOn, musicVol, sfxVol, muted}`,
@@ -826,8 +962,9 @@ A rebuild is complete when all of the following hold in a desktop browser:
    contiguous road/zone tiles with correct costs; right-drag pans; wheel zooms
    around the cursor; WASD pans; F animates back to fit; Space pauses/resumes;
    H/Esc open/close help; `M` and the speaker button mute/unmute; Options opens
-   its modal; Esc exits modals/inspector/tool. No-op invalid clicks never charge
-   money or crash. Modals freeze simulation/traffic but not music or the sky.
+   its modal; Esc exits modals (except the startup saved-city prompt)/inspector/
+   tool. No-op invalid clicks never charge money or crash. Modals freeze
+   simulation/traffic but not music or the sky.
 4. Budget modal: at baseline it shows revenue +$528 (R $317, C $95, I $117),
    expenses −$133 (Streets $32, Parks $20, Services $81), balance +$395 / month
    and "Next ledger in 30 days". Setting 13% updates tax to 13, happiness
@@ -862,14 +999,35 @@ A rebuild is complete when all of the following hold in a desktop browser:
 7. Ambience/traffic: cars move only while the simulation is unpaused and no
    modal is open; pausing freezes them and the day timer while sky/water/sway
    continue. Removing a street removes vehicles that depended on it.
-8. New City: the confirm modal explains replacement; confirming generates a
-   new random map and starter town, resets money/date/tax/speed, closes modals
-   and fits the camera, with a "A fresh start" toast and no console errors.
+8. New City: the confirm modal explains replacement and notes that any saved
+   city stays in Options; confirming generates a new random map and starter
+   town, resets money/date/tax/speed, closes modals and fits the camera, with a
+   "A fresh start" toast and no console errors. The saved-city slot, if present,
+   is byte-for-byte unchanged.
 9. No external requests, assets or audio files; only the HTML document is
-   requested. `localStorage` holds only `hamlet.prefs.v1` (preferences), never
-   game state; refresh returns to the seeded starter town. JS extracted from the
-   single inline `<script>` passes `node --check`.
-10. Audio: after a trusted click/keypress the context is `running`, unlocked
+   requested. JS extracted from the single inline `<script>` passes
+   `node --check`.
+10. City save: with no save, refresh boots the seeded starter town with no
+    prompt; `localStorage` holds only `hamlet.prefs.v1`. After **Save city** in
+    Options, `hamlet.save.v1` exists separately and the summary shows the saved
+    date, population, treasury and local time. Reloading opens the quiet
+    `resume` prompt (no audio context, focus Continue; backdrop, × and `Esc`
+    cannot dismiss it). Continue restores money, tax, speed/pause, calendar,
+    tier, flags, counters, history, partial-day timer, terrain/tile seeds, all
+    decorations/dev (building level, fill, seed, born/upgraded) and recomputed
+    stats; stored occupancy is preserved, no milestone grant/toast/confetti is
+    replayed, cars respawn, tool resets to Inspect and the camera fits.
+    Start fresh and New keep the save. Options load asks first; delete asks and
+    changes only the slot. Save → load → simulate 30 days produces exactly the
+    same state/stats/history/tiles as continuing uninterrupted for 30 days.
+    Invalid JSON, wrong version, truncated tiles, a road on water, a building
+    fill above cap, an unknown decoration type, bad state types or bad history
+    all fail validation and leave the live town untouched. Blocked/full
+    `setItem`, `getItem` and `removeItem` fail gracefully, preserve any existing
+    save and show a localized error. Measured reference save checkpoint:
+    ~44.6 KB; uninterrupted extension and reloaded extension both reached
+    money $26,177.60, dayCount 60, pop 147, two ledgers, tier 1 (Settlement).
+11. Audio: after a trusted click/keypress the context is `running`, unlocked
     true and the music scheduler is advancing bars with non-silent analyser
     output at defaults (music 55 / SFX 70, unmuted; measured music RMS ≈
     0.02–0.06, peaks ≤ ~0.16 here, not a strict level requirement). All named
@@ -877,35 +1035,43 @@ A rebuild is complete when all of the following hold in a desktop browser:
     button and `M` toggle `muted`, quick-mute label/aria-pressed update, music
     stops (`playingMusic:false`, RMS 0) and resumes on unmute. Options toggles
     and 0–100 sliders update gains/preferences live. Hiding the tab suspends the
-    context and stops scheduling; returning resumes. Preferences survive reload
-    while the game state resets. Missing Web Audio leaves the game silent and
+    context and stops scheduling; returning resumes. Preferences survive reload;
+    without a save the town resets to the starter village, while a valid save
+    triggers the resume prompt. Missing Web Audio leaves the game silent and
     error-free.
-11. Localization: fresh storage + a `fr-*` browser language boots French
+12. Localization: fresh storage + a `fr-*` browser language boots French
     (`<html lang="fr">`, French title/meta, `10 000 $`, `70 %`, `1 mars · An 1`,
     `Bourgade`, `Le Héraut d’Hamlet`, localized toolbar/tooltips/inspector/hover
-    pills/news/toasts/validation reasons/Help/Budget/Options/New City). Switching
-    `fr → en → fr` — including while any modal is open — updates every visible
-    surface and ticker/toast history immediately with zero leftover `{placeholder}`
-    tokens or English strings in French mode, without resetting town state.
+    pills/news/toasts/validation reasons/Help/Budget/Options/New City and
+    saved-city/resume copy). Switching `fr → en → fr` — including while any
+    modal or the saved-city prompt is open — updates every visible surface and
+    ticker/toast history immediately with zero leftover `{placeholder}` tokens
+    or English strings in French mode, without resetting town state; an open
+    load/delete confirmation or save notice is preserved and retranslated.
     English shows baseline `$10,000`, `70%`, `Mar 1 · Year 1`, `Settlement`,
-    `Hamlet Herald`. Language and audio prefs persist; the city does not.
-12. Responsive/layout: at 1440 / 1300 / 1280 px no top-bar child overflows or
+    `Hamlet Herald`. Language/audio prefs and any saved city persist; the live
+    unsaved town does not.
+13. Responsive/layout: at 1440 / 1300 / 1280 px no top-bar child overflows or
     overlaps; all action labels are icon-only at ≤ 1280 px. At 390 × 844 (DPR 2,
     mobile/touch, French) the top bar wraps to three rows within 374 px with no
     child overlap (138 px tall), toasts are placed 12 px below it (158 px), the
-    body has no horizontal scroll, and the Options modal fits inside the
-    viewport with every control reachable. Known caveats remain: 0.32 fit-zoom
-    clamp cropping ~30 px per side and ~14 px Demand/toolbar overlap.
-13. Debug API surface in §8 is callable and behaves as described.
+    body has no horizontal scroll, the startup prompt fits, and the Options
+    modal (including the Saved city box) stays inside the viewport and scrolls
+    internally so every control, including Back to the city, is reachable.
+    Known caveats remain: 0.32 fit-zoom clamp cropping ~30 px per side and
+    ~14 px Demand/toolbar overlap.
+14. Debug API surface in §8 is callable and behaves as described.
 
 ## 10. Current scope limits
 
 - Desktop-first; narrow phone portrait layout is not polished (fit-zoom clamp
   crop, small Demand/toolbar overlap, three-row top bar; see §4.3/§7.4). No
   physical-phone run has been part of verification.
-- No save/load of game state, undo, multi-tile brush, adaptive quality, FPS
-  governor or reduced-motion gating of canvas ambience/audio. Only language and
-  audio preferences persist.
+- Persistence is one manual local save slot plus language/audio preferences.
+  There is no autosave, named slots, export/import, cloud sync, save history or
+  undo; clearing site data removes the save. Start fresh and New preserve the
+  slot. No multi-tile brush, adaptive quality, FPS governor or reduced-motion
+  gating of canvas ambience/audio.
 - Audio is synthesized Web Audio only (no samples/audio files); signal levels and
   non-silence were checked programmatically, not judged by human listening or on
   physical speakers/phones. Only English and French (`fr-FR`) are bundled.

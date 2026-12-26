@@ -1046,6 +1046,28 @@ input[type="range"].tax-range::-moz-range-thumb {
 .volume-row input[type="range"] { min-width: 0; }
 .volume-row output { font-size: 11px; font-weight: 700; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .options-note { margin: 12px 0 0; font-size: 10.5px; line-height: 1.45; color: var(--ink-faint); }
+.save-copy { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); font-weight: 500; }
+.save-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(23, 63, 53, 0.055);
+  border: 1px solid rgba(23, 63, 53, 0.08);
+}
+.save-when { font-size: 9.5px; font-weight: 700; color: var(--ink-faint); }
+.save-title { font-size: 13px; font-weight: 800; color: var(--ink); }
+.save-meta { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.save-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.save-actions .btn { height: 34px; padding: 0 12px; font-size: 11px; border-radius: 10px; }
+.btn.subtle-danger { color: #b4523b; }
+.btn.subtle-danger:hover { background: #fff5f0; }
+.save-confirm { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); font-weight: 600; }
+.save-notice { margin: 0 0 9px; padding: 8px 10px; border-radius: 10px; font-size: 10.5px; line-height: 1.4; font-weight: 700; }
+.save-notice.good { background: rgba(61, 155, 102, 0.13); color: #23744e; }
+.save-notice.bad { background: rgba(221, 109, 76, 0.13); color: #a9442d; }
+.save-note { margin-top: 9px; }
 
 /* Help modal */
 .help-steps { display: grid; gap: 9px; margin-top: 16px; }
@@ -1112,6 +1134,20 @@ input[type="range"].tax-range::-moz-range-thumb {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px rgba(100, 70, 20, 0.18);
 }
 .newcity-icon svg { width: 27px; height: 27px; }
+.save-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 13px;
+  color: #123b33;
+  background: linear-gradient(145deg, #9edcc6, #55ad95);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px rgba(25, 80, 65, 0.18);
+}
+.save-icon svg { width: 27px; height: 27px; }
+.resume-modal h2 { padding-right: 0; }
+.resume-card { margin-top: 14px; }
 .newcity-points { margin: 13px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .newcity-points li { position: relative; padding-left: 18px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); font-weight: 500; }
 .newcity-points li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px rgba(240, 177, 67, 0.2); }
@@ -1785,8 +1821,40 @@ const FR = {
   "A fresh start": "Un nouveau départ",
   "A new Hamlet has been founded on brand-new land. Happy planning, Mayor!": "Un nouveau Hamlet a été fondé sur des terres inédites. Bonne planification, Maire !",
   "Close options": "Fermer les options",
-  "Choose the language, music and sound effects. Language and audio settings are saved on this device; your city still resets when you refresh.": "Choisissez la langue, la musique et les effets sonores. Les réglages de langue et d’audio sont enregistrés sur cet appareil ; votre ville se réinitialise toujours au rechargement.",
-  "Your city is not saved; refreshing starts the seeded town. Only these preferences are remembered.": "Votre ville n’est pas sauvegardée ; recharger la page relance la ville de départ. Seules ces préférences sont mémorisées.",
+  "Choose the language, music and sound effects. These settings are remembered on this device; your city can be saved below.": "Choisissez la langue, la musique et les effets sonores. Ces réglages sont mémorisés sur cet appareil ; vous pouvez enregistrer votre ville ci-dessous.",
+  "Saved city": "Ville enregistrée",
+  "Saved {when}": "Enregistrée : {when}",
+  "Population {pop} · Treasury {money}": "Population {pop} · Trésorerie {money}",
+  "Continue your Hamlet?": "Reprendre votre Hamlet ?",
+  "A saved city is waiting on this device. Continue where you left off, or start fresh from the starter town. Starting fresh will not delete the save.": "Une ville enregistrée vous attend sur cet appareil. Reprenez là où vous en étiez ou repartez du village de départ. Recommencer ne supprimera pas la sauvegarde.",
+  "Starting fresh keeps this saved city available in Options.": "Recommencer conserve cette ville enregistrée dans les options.",
+  "Start fresh": "Recommencer",
+  "Continue saved city": "Reprendre la ville enregistrée",
+  "Replace your current city with the saved one? Unsaved progress in the current town will be lost.": "Remplacer votre ville actuelle par la ville enregistrée ? Les progrès non enregistrés dans la ville en cours seront perdus.",
+  "Delete the saved city? Your current city will stay as it is.": "Supprimer la ville enregistrée ? Votre ville actuelle restera telle quelle.",
+  "Delete saved city": "Supprimer la ville enregistrée",
+  "Keep this Hamlet on this device so you can continue later. One city can be saved at a time.": "Conservez ce Hamlet sur cet appareil pour pouvoir le reprendre plus tard. Une seule ville peut être enregistrée à la fois.",
+  "Save city": "Enregistrer la ville",
+  "Load saved city": "Charger la ville enregistrée",
+  "Delete save": "Supprimer la sauvegarde",
+  "Saving replaces the stored city. Loading replaces the town you are playing now.": "Enregistrer remplace la ville stockée. Charger remplace la ville en cours.",
+  "Hamlet does not save automatically. Open Options → Saved city to keep one town on this device; loading it replaces your current one.": "Hamlet n’enregistre pas automatiquement. Ouvrez Options → Ville enregistrée pour conserver une ville sur cet appareil ; la charger remplace la ville en cours.",
+  "Your saved city, if any, stays available in Options.": "Votre ville enregistrée, s’il y en a une, reste disponible dans les options.",
+  "City saved": "Ville enregistrée",
+  "City saved on this device. You can continue this Hamlet the next time you open the game.": "Ville enregistrée sur cet appareil. Vous pourrez reprendre ce Hamlet à la prochaine ouverture du jeu.",
+  "Couldn’t save this city": "Impossible d’enregistrer cette ville",
+  "Couldn’t save this city. Browser storage may be full or disabled. Your current town is unchanged.": "Impossible d’enregistrer cette ville. Le stockage du navigateur est peut-être plein ou désactivé. Votre ville actuelle est inchangée.",
+  "Saved city deleted": "Ville enregistrée supprimée",
+  "Saved city deleted. Your current city is unchanged.": "Ville enregistrée supprimée. Votre ville actuelle est inchangée.",
+  "Couldn’t delete the saved city": "Impossible de supprimer la ville enregistrée",
+  "Couldn’t delete the saved city. Browser storage may be disabled. Nothing was changed.": "Impossible de supprimer la ville enregistrée. Le stockage du navigateur est peut-être désactivé. Rien n’a été modifié.",
+  "No saved city": "Aucune ville enregistrée",
+  "There is no saved city to load. Save this Hamlet first.": "Aucune ville enregistrée à charger. Enregistrez d’abord ce Hamlet.",
+  "Couldn’t load the saved city": "Impossible de charger la ville enregistrée",
+  "Couldn’t load the saved city. The save may be damaged or from a different version. Your current town is unchanged.": "Impossible de charger la ville enregistrée. La sauvegarde est peut-être endommagée ou provient d’une autre version. Votre ville actuelle est inchangée.",
+  "Welcome back": "Bon retour",
+  "Welcome back, Mayor! Your saved Hamlet continues where you left off.": "Bon retour, Maire ! Votre Hamlet enregistré reprend là où vous l’aviez laissé.",
+  "Your saved Hamlet continues where you left off.": "Votre Hamlet enregistré reprend là où vous l’aviez laissé.",
   "Tip: right-drag to pan, scroll to zoom, and pick a tool with keys 1–7.": "Astuce : glissez avec le bouton droit pour déplacer la carte, la molette pour zoomer et les touches 1 à 7 pour choisir un outil.",
   "Welcome to Hamlet! Paint roads and zones beside them, and watch your little town grow.": "Bienvenue à Hamlet ! Tracez des rues et des zones à côté, puis regardez votre petite ville grandir."
 };
@@ -2021,6 +2089,7 @@ let spaceHeld = false;
 let hud = {};
 let inspectorOpen = false;
 let modalMode = null;
+let saveUi = { confirm: null, notice: null };
 let toastId = 0;
 const cam = { x: 0, y: 326, zoom: 0.85, fitZoom: 0.85, target: null, userMoved: false };
 let layout = { ax: 0, ay: 0, availW: 0, availH: 0, left: 0, right: 0, top: 0, bottom: 0 };
@@ -2179,6 +2248,230 @@ function resetGame(seed) {
   resetHudCache();
   syncHUD(true);
   updateTickerText(true);
+}
+
+/* ── City save ── */
+const SAVE_KEY = 'hamlet.save.v1';
+const SAVE_VERSION = 1;
+const SAVE_DECO_TYPES = new Set(['oak', 'pine', 'bush', 'rock', 'flowers']);
+const SAVE_ZONES = new Set(['R', 'C', 'I']);
+const SAVE_FLAGS = ['firstGrowth', 'firstUpgrade', 'firstLedger', 'firstRoad', 'firstZone', 'firstPark', 'firstBulldoze', 'firstHire'];
+function isSaveInt(v, min, max) { return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max; }
+function isSaveNum(v, min, max) { return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max; }
+function assertSave(ok) { if (!ok) throw new Error('invalid save'); }
+function cleanDecoList(raw) {
+  if (!Array.isArray(raw) || raw.length > 12) return null;
+  const out = [];
+  for (const d of raw) {
+    if (!d || typeof d !== 'object' || !SAVE_DECO_TYPES.has(d.type)) return null;
+    if (!isSaveInt(d.variant, 0, 2) || !isSaveNum(d.ox, -1, 1) || !isSaveNum(d.oy, -1, 1) || !isSaveNum(d.s, 0.3, 2.5) || !isSaveInt(d.seed, 0, 0xffffffff)) return null;
+    out.push({ type: d.type, variant: d.variant, ox: d.ox, oy: d.oy, s: d.s, seed: d.seed });
+  }
+  return out;
+}
+function serializeDeco(t) {
+  return t.deco.map(d => ({ type: d.type, variant: d.variant, ox: d.ox, oy: d.oy, s: d.s, seed: d.seed }));
+}
+function serializeDev(d) {
+  if (!d) return null;
+  if (d.kind === 'road') return { kind: 'road' };
+  if (d.kind === 'park') return { kind: 'park', variant: d.variant, seed: d.seed };
+  if (d.kind === 'zone') return { kind: 'zone', zone: d.zone };
+  const out = { kind: 'bldg', zone: d.zone, level: d.level, fill: d.fill, seed: d.seed };
+  if (isSaveInt(d.born, 0, 1000000000)) out.born = d.born;
+  if (isSaveInt(d.upgraded, 0, 1000000000)) out.upgraded = d.upgraded;
+  return out;
+}
+function buildSaveData() {
+  const s = state;
+  return {
+    version: SAVE_VERSION,
+    savedAt: Date.now(),
+    seed: s.seed,
+    dayTimer: clamp(Number(dayTimer) || 0, 0, 5),
+    summary: { pop: Math.round(s.stats && s.stats.pop || 0) },
+    state: {
+      money: s.money, taxRate: s.taxRate, speed: s.speed, paused: s.paused,
+      day: s.day, month: s.month, year: s.year, dayCount: s.dayCount,
+      tipIndex: s.tipIndex, tierIndex: s.tierIndex, history: s.history.map(h => ({ month: h.month, year: h.year, revenue: h.revenue, expenses: h.expenses, net: h.net })),
+      flags: Object.fromEntries(SAVE_FLAGS.map(k => [k, !!s.flags[k]])),
+      seed: s.seed, built: s.built, bulldozed: s.bulldozed, upgraded: s.upgraded
+    },
+    tiles: tiles.map(t => ({ ground: t.ground, tone: t.tone, seed: t.seed, deco: serializeDeco(t), dev: serializeDev(t.dev) }))
+  };
+}
+function validateSavedGame(raw) {
+  try {
+    assertSave(raw && typeof raw === 'object' && !Array.isArray(raw));
+    assertSave(raw.version === SAVE_VERSION);
+    assertSave(isSaveInt(raw.seed, 1, 0xffffffff));
+    assertSave(isSaveNum(raw.savedAt, 1, 8640000000000000));
+    assertSave(isSaveNum(raw.dayTimer, 0, 5));
+    assertSave(raw.summary && isSaveInt(raw.summary.pop, 0, 10000000));
+    const s = raw.state;
+    assertSave(s && typeof s === 'object' && !Array.isArray(s));
+    assertSave(isSaveNum(s.money, -1e12, 1e12));
+    assertSave(isSaveInt(s.taxRate, 5, 15) && isSaveInt(s.speed, 1, 3) && typeof s.paused === 'boolean');
+    assertSave(isSaveInt(s.day, 1, 30) && isSaveInt(s.month, 0, 11) && isSaveInt(s.year, 1, 9999));
+    assertSave(isSaveInt(s.dayCount, 0, 1000000000) && isSaveInt(s.tipIndex, 0, 1000000));
+    assertSave(isSaveInt(s.tierIndex, 0, TIERS.length - 1));
+    assertSave(isSaveInt(s.built, 0, 1000000000) && isSaveInt(s.bulldozed, 0, 1000000000) && isSaveInt(s.upgraded, 0, 1000000000));
+    assertSave(s.flags && typeof s.flags === 'object' && !Array.isArray(s.flags));
+    const flags = {};
+    for (const k of SAVE_FLAGS) { assertSave(typeof s.flags[k] === 'boolean'); flags[k] = s.flags[k]; }
+    assertSave(Array.isArray(s.history) && s.history.length <= 6);
+    const history = s.history.map(h => {
+      assertSave(h && typeof h === 'object' && !Array.isArray(h));
+      assertSave(isSaveInt(h.month, 0, 11) && isSaveInt(h.year, 1, 9999));
+      assertSave(isSaveNum(h.revenue, 0, 1e12) && isSaveNum(h.expenses, 0, 1e12) && isSaveNum(h.net, -1e12, 1e12));
+      return { month: h.month, year: h.year, revenue: h.revenue, expenses: h.expenses, net: h.net };
+    });
+    assertSave(Array.isArray(raw.tiles) && raw.tiles.length === W * H);
+    const cleanTiles = raw.tiles.map((tt, i) => {
+      assertSave(tt && typeof tt === 'object' && !Array.isArray(tt));
+      const ground = tt.ground;
+      assertSave(ground === 'grass' || ground === 'sand' || ground === 'water');
+      assertSave(isSaveInt(tt.tone, 0, 4) && isSaveInt(tt.seed, 0, 0xffffffff));
+      const deco = cleanDecoList(tt.deco);
+      assertSave(deco !== null);
+      let dev = null;
+      if (tt.dev != null) {
+        assertSave(ground !== 'water' && typeof tt.dev === 'object' && !Array.isArray(tt.dev));
+        const d = tt.dev;
+        if (d.kind === 'road') dev = { kind: 'road' };
+        else if (d.kind === 'park') {
+          assertSave(isSaveInt(d.variant, 0, 2) && isSaveInt(d.seed, 0, 0xffffffff));
+          dev = { kind: 'park', variant: d.variant, seed: d.seed };
+        } else if (d.kind === 'zone') {
+          assertSave(SAVE_ZONES.has(d.zone));
+          dev = { kind: 'zone', zone: d.zone };
+        } else if (d.kind === 'bldg') {
+          assertSave(SAVE_ZONES.has(d.zone));
+          const caps = ZONES[d.zone].caps;
+          assertSave(isSaveInt(d.level, 1, caps.length - 1) && isSaveInt(d.fill, 0, caps[d.level]));
+          assertSave(isSaveInt(d.seed, 0, 0xffffffff));
+          dev = { kind: 'bldg', zone: d.zone, level: d.level, fill: d.fill, seed: d.seed };
+          if (isSaveInt(d.born, 0, 1000000000)) dev.born = d.born;
+          if (isSaveInt(d.upgraded, 0, 1000000000)) dev.upgraded = d.upgraded;
+        } else {
+          assertSave(false);
+        }
+      }
+      if (ground === 'water') assertSave(deco.length === 0 && !dev);
+      return { x: i % W, y: (i / W) | 0, ground, tone: tt.tone, seed: tt.seed, deco, dev };
+    });
+    return {
+      version: SAVE_VERSION, seed: raw.seed, savedAt: raw.savedAt, dayTimer: raw.dayTimer,
+      summary: { pop: raw.summary.pop },
+      state: {
+        money: s.money, taxRate: s.taxRate, speed: s.speed, paused: s.paused,
+        day: s.day, month: s.month, year: s.year, dayCount: s.dayCount,
+        tipIndex: s.tipIndex, tierIndex: s.tierIndex, history, flags,
+        seed: raw.seed, built: s.built, bulldozed: s.bulldozed, upgraded: s.upgraded
+      },
+      tiles: cleanTiles
+    };
+  } catch (e) { return null; }
+}
+function saveInfoFrom(save) {
+  return { savedAt: save.savedAt, day: save.state.day, month: save.state.month, year: save.state.year, pop: save.summary.pop, money: save.state.money };
+}
+function readSavedGame() {
+  let raw;
+  try { raw = localStorage.getItem(SAVE_KEY); }
+  catch (e) { return { status: 'blocked', info: null, save: null }; }
+  if (!raw) return { status: 'empty', info: null, save: null };
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch (e) { return { status: 'invalid', info: null, save: null }; }
+  const save = validateSavedGame(parsed);
+  if (!save) return { status: 'invalid', info: null, save: null };
+  return { status: 'ok', info: saveInfoFrom(save), save };
+}
+function formatSavedAt(ts) {
+  try {
+    return new Intl.DateTimeFormat(LOCALES[currentLang], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
+  } catch (e) { return new Date(ts).toLocaleString(); }
+}
+function showSaveNotice(notice) {
+  if (!notice || !dom.toasts) return;
+  showToast({ icon: notice.tone === 'good' ? '💾' : '⚠️', tone: notice.tone, titleKey: notice.titleKey, textKey: notice.textKey });
+}
+function saveGame() {
+  if (!state || !state.stats) return false;
+  let ok = false;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData()));
+    ok = true;
+  } catch (e) { ok = false; }
+  saveUi.confirm = null;
+  saveUi.notice = ok
+    ? { tone: 'good', titleKey: 'City saved', textKey: 'City saved on this device. You can continue this Hamlet the next time you open the game.' }
+    : { tone: 'bad', titleKey: 'Couldn’t save this city', textKey: 'Couldn’t save this city. Browser storage may be full or disabled. Your current town is unchanged.' };
+  if (modalMode === 'options') updateSaveBox();
+  else showSaveNotice(saveUi.notice);
+  return ok;
+}
+function deleteSavedGame() {
+  let ok = false;
+  try { localStorage.removeItem(SAVE_KEY); ok = true; } catch (e) { ok = false; }
+  saveUi.confirm = null;
+  saveUi.notice = ok
+    ? { tone: 'good', titleKey: 'Saved city deleted', textKey: 'Saved city deleted. Your current city is unchanged.' }
+    : { tone: 'bad', titleKey: 'Couldn’t delete the saved city', textKey: 'Couldn’t delete the saved city. Browser storage may be disabled. Nothing was changed.' };
+  if (modalMode === 'options') updateSaveBox();
+  else showSaveNotice(saveUi.notice);
+  return ok;
+}
+function loadGame() {
+  const res = readSavedGame();
+  if (res.status !== 'ok') {
+    const notice = res.status === 'empty'
+      ? { tone: 'bad', titleKey: 'No saved city', textKey: 'There is no saved city to load. Save this Hamlet first.' }
+      : { tone: 'bad', titleKey: 'Couldn’t load the saved city', textKey: 'Couldn’t load the saved city. The save may be damaged or from a different version. Your current town is unchanged.' };
+    saveUi.confirm = null;
+    saveUi.notice = notice;
+    if (modalMode === 'options') updateSaveBox();
+    else showSaveNotice(notice);
+    return false;
+  }
+  const save = res.save;
+  closeModal();
+  for (const el of Array.from(activeToasts.keys())) { if (el.parentNode) el.parentNode.removeChild(el); }
+  activeToasts.clear();
+  tiles = save.tiles.map(t => ({
+    x: t.x, y: t.y, ground: t.ground, shore: 0, tone: t.tone,
+    deco: t.deco.map(d => ({ ...d })), dev: t.dev ? { ...t.dev } : null,
+    lv: 45, poll: 0, wdist: 0, seed: t.seed
+  }));
+  const next = createState();
+  Object.assign(next, save.state);
+  next.flags = { ...save.state.flags };
+  next.history = save.state.history.map(h => ({ ...h }));
+  next.tool = 'inspect';
+  next.stats = null;
+  state = next;
+  cars = []; floaters = []; confetti = [];
+  selected = null; hover.active = false; stroke = null; panState = null; pinchState = null; pointers.clear();
+  newsFeed = []; newsIdx = 0; newsTimer = 0; newsAcc = 0;
+  dayTimer = save.dayTimer;
+  saveUi = { confirm: null, notice: null };
+  computeWaterDistances();
+  updateLandValues();
+  recomputeStats();
+  updateLandValues();
+  recomputeStats();
+  checkMilestones(true);
+  syncCars(true);
+  hideInspector();
+  setTool('inspect', true);
+  cam.userMoved = false;
+  fitView(false);
+  pushNews('Welcome back, Mayor! Your saved Hamlet continues where you left off.', null, false);
+  resetHudCache();
+  syncHUD(true);
+  updateTickerText(true);
+  showToast({ icon: '🏡', tone: 'good', titleKey: 'Welcome back', textKey: 'Your saved Hamlet continues where you left off.' });
+  return true;
 }
 
 /* ═══════════════════════ 4. Economy & simulation ═══════════════════════ */
@@ -4546,7 +4839,7 @@ function openModal(html, mode, quiet) {
   dom.modalRoot.innerHTML = html;
   dom.modalRoot.classList.add('open');
   dom.modalRoot.setAttribute('aria-hidden', 'false');
-  const focusEl = dom.modalRoot.querySelector('.modal-close') || dom.modalRoot.querySelector('button');
+  const focusEl = dom.modalRoot.querySelector('[data-autofocus]') || dom.modalRoot.querySelector('.modal-close') || dom.modalRoot.querySelector('button');
   if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }
   if (!quiet) playSfx('open');
 }
@@ -4698,6 +4991,7 @@ function openHelpModal(quiet) {
         </div>
       </div>
       <p class="budget-foot" style="margin-top:12px">${tr('Every zone costs {zone}, a street {street} and a park {park}. Bulldozing costs {bulldoze} ({tree} for wild trees). Can’t build something? The preview turns red — usually it needs a bulldozer first.', { zone: money(10), street: money(20), park: money(55), bulldoze: money(4), tree: money(2) })}</p>
+      <p class="options-note">${tr('Hamlet does not save automatically. Open Options → Saved city to keep one town on this device; loading it replaces your current one.')}</p>
       <div class="modal-actions"><button class="btn primary" data-close>${tr('Got it, Mayor')}</button></div>
     </div>`, 'help', quiet);
 }
@@ -4717,6 +5011,7 @@ function openNewCityModal(quiet) {
         <li>${tr('The same cozy Main Street starter town')}</li>
         <li>${tr('A clean {amount} treasury and March 1 calendar', { amount: money(10000) })}</li>
       </ul>
+      <p class="options-note">${tr('Your saved city, if any, stays available in Options.')}</p>
       <div class="modal-actions">
         <button class="btn" data-close>${tr('Keep my city')}</button>
         <button class="btn primary" data-action="new-confirm">${tr('Found a new city')}</button>
@@ -4724,13 +5019,84 @@ function openNewCityModal(quiet) {
     </div>`, 'newcity', quiet);
 }
 
+function savedSummaryHtml(info) {
+  return `<span class="save-when">${tr('Saved {when}', { when: formatSavedAt(info.savedAt) })}</span>
+    <strong class="save-title">${tr('{month} {day} · Year {year}', { month: monthFull(info.month), day: info.day, year: info.year })}</strong>
+    <span class="save-meta">${tr('Population {pop} · Treasury {money}', { pop: nfInt(info.pop), money: money(info.money) })}</span>`;
+}
+function openResumeModal(quiet) {
+  const res = readSavedGame();
+  if (res.status !== 'ok') return false;
+  openModal(`
+    <div class="modal narrow resume-modal" role="document" aria-labelledby="resTitle">
+      <div class="save-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.75h11.2L20.25 8v12.25H3.75V3.75Z"/><path d="M7.5 3.75v5h7v-5M7.5 20.25v-6.5h9v6.5"/></svg>
+      </div>
+      <span class="eyebrow">${tr('Saved city')}</span>
+      <h2 id="resTitle">${tr('Continue your Hamlet?')}</h2>
+      <p class="modal-sub">${tr('A saved city is waiting on this device. Continue where you left off, or start fresh from the starter town. Starting fresh will not delete the save.')}</p>
+      <div class="save-summary resume-card">${savedSummaryHtml(res.info)}</div>
+      <p class="options-note">${tr('Starting fresh keeps this saved city available in Options.')}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-action="resume-fresh">${tr('Start fresh')}</button>
+        <button type="button" class="btn primary" data-action="resume-continue" data-autofocus>${tr('Continue saved city')}</button>
+      </div>
+    </div>`, 'resume', quiet);
+  return true;
+}
+function saveBoxInner() {
+  const info = readSavedGame().info;
+  let html = `<span class="settings-kicker">${tr('Saved city')}</span>`;
+  if (saveUi.notice) html += `<p class="save-notice ${saveUi.notice.tone}" role="status">${tr(saveUi.notice.textKey)}</p>`;
+  const summary = info ? `<div class="save-summary">${savedSummaryHtml(info)}</div>` : '';
+  if (info && saveUi.confirm === 'load') {
+    return html + summary +
+      `<p class="save-confirm">${tr('Replace your current city with the saved one? Unsaved progress in the current town will be lost.')}</p>
+      <div class="save-actions">
+        <button type="button" class="btn" data-action="save-cancel">${tr('Cancel')}</button>
+        <button type="button" class="btn primary" data-action="save-load-confirm">${tr('Load saved city')}</button>
+      </div>`;
+  }
+  if (info && saveUi.confirm === 'delete') {
+    return html + summary +
+      `<p class="save-confirm">${tr('Delete the saved city? Your current city will stay as it is.')}</p>
+      <div class="save-actions">
+        <button type="button" class="btn" data-action="save-cancel">${tr('Cancel')}</button>
+        <button type="button" class="btn danger" data-action="save-delete-confirm">${tr('Delete saved city')}</button>
+      </div>`;
+  }
+  if (!info) {
+    return html +
+      `<p class="save-copy">${tr('Keep this Hamlet on this device so you can continue later. One city can be saved at a time.')}</p>
+      <div class="save-actions">
+        <button type="button" class="btn primary" data-action="save-game">${tr('Save city')}</button>
+      </div>`;
+  }
+  return html + summary +
+    `<div class="save-actions">
+      <button type="button" class="btn primary" data-action="save-game">${tr('Save city')}</button>
+      <button type="button" class="btn" data-action="save-load-ask">${tr('Load saved city')}</button>
+      <button type="button" class="btn subtle-danger" data-action="save-delete-ask">${tr('Delete save')}</button>
+    </div>
+    <p class="options-note save-note">${tr('Saving replaces the stored city. Loading replaces the town you are playing now.')}</p>`;
+}
+function updateSaveBox() {
+  const box = document.getElementById('saveBox');
+  if (box) box.innerHTML = saveBoxInner();
+}
+function focusSaveAction(action) {
+  if (!dom.modalRoot) return;
+  const el = dom.modalRoot.querySelector(`[data-action="${action}"]`);
+  if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+}
 function openOptionsModal(quiet) {
+  if (!quiet) saveUi = { confirm: null, notice: null };
   openModal(`
     <div class="modal narrow options-modal" role="document" aria-labelledby="optTitle">
       <button class="modal-close" data-close aria-label="${tr('Close options')}" title="${tr('Close (Esc)')}">×</button>
       <span class="eyebrow">${tr('Settings')}</span>
       <h2 id="optTitle">${tr('Options')}</h2>
-      <p class="modal-sub">${tr('Choose the language, music and sound effects. Language and audio settings are saved on this device; your city still resets when you refresh.')}</p>
+      <p class="modal-sub">${tr('Choose the language, music and sound effects. These settings are remembered on this device; your city can be saved below.')}</p>
       <div class="options-box">
         <span class="settings-kicker">${tr('Language')}</span>
         <div class="lang-seg" role="group" aria-label="${tr('Language')}">
@@ -4763,8 +5129,8 @@ function openOptionsModal(quiet) {
           <span class="setting-name">${tr('Mute all sound')}</span>
           <button type="button" class="toggle-btn" id="optMuted" aria-label="${tr('Mute all sound')}" aria-pressed="${prefs.muted}">${tr(prefs.muted ? 'On' : 'Off')}</button>
         </div>
-        <p class="options-note">${tr('Your city is not saved; refreshing starts the seeded town. Only these preferences are remembered.')}</p>
       </div>
+      <div class="options-box save-box" id="saveBox">${saveBoxInner()}</div>
       <div class="modal-actions"><button class="btn primary" data-close>${tr('Back to the city')}</button></div>
     </div>`, 'options', quiet);
   const root = dom.modalRoot;
@@ -5000,6 +5366,7 @@ function onPointerUp(e) {
 function onKeyDown(e) {
   const tag = (e.target && e.target.tagName) || '';
   if (e.key === 'Escape') {
+    if (modalMode === 'resume') { e.preventDefault(); return; }
     if (modalMode) { closeModal(); e.preventDefault(); return; }
     if (inspectorOpen) { hideInspector(); e.preventDefault(); return; }
     if (state && state.tool !== 'inspect') { setTool('inspect'); e.preventDefault(); }
@@ -5077,11 +5444,25 @@ function bindEvents() {
   document.addEventListener('visibilitychange', onVisibilityChange);
   dom.inspector.addEventListener('click', e => { if (e.target.closest('.insp-close')) hideInspector(); });
   dom.modalRoot.addEventListener('click', e => {
-    if (e.target === dom.modalRoot) { closeModal(); return; }
+    if (e.target === dom.modalRoot) { if (modalMode !== 'resume') closeModal(); return; }
     const closeBtn = e.target.closest('[data-close]');
     if (closeBtn) { closeModal(); return; }
     const actionBtn = e.target.closest('[data-action]');
-    if (actionBtn && actionBtn.dataset.action === 'new-confirm') { startNewCity(); }
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.action;
+    if (action === 'new-confirm') { startNewCity(); return; }
+    if (action === 'resume-fresh') { closeModal(); return; }
+    if (action === 'resume-continue') { loadGame(); return; }
+    if (action === 'save-game') { saveGame(); focusSaveAction('save-game'); return; }
+    if (action === 'save-load-ask') { saveUi.confirm = 'load'; saveUi.notice = null; updateSaveBox(); focusSaveAction('save-load-confirm'); return; }
+    if (action === 'save-load-confirm') { const ok = loadGame(); if (!ok) focusSaveAction('save-load-ask'); return; }
+    if (action === 'save-delete-ask') { saveUi.confirm = 'delete'; saveUi.notice = null; updateSaveBox(); focusSaveAction('save-delete-confirm'); return; }
+    if (action === 'save-delete-confirm') { const ok = deleteSavedGame(); focusSaveAction(ok ? 'save-game' : 'save-delete-ask'); return; }
+    if (action === 'save-cancel') {
+      const was = saveUi.confirm;
+      saveUi.confirm = null; updateSaveBox();
+      focusSaveAction(was === 'delete' ? 'save-delete-ask' : 'save-load-ask');
+    }
   });
 }
 
@@ -5583,6 +5964,7 @@ function applyLanguage() {
     else if (mode === 'help') openHelpModal(true);
     else if (mode === 'newcity') openNewCityModal(true);
     else if (mode === 'options') openOptionsModal(true);
+    else if (mode === 'resume') { if (!openResumeModal(true)) closeModal(); }
     syncHUD(true);
     updateTickerText(true);
     refreshInspector();
@@ -5615,6 +5997,7 @@ function init() {
   resetGame(INITIAL_SEED);
   bindEvents();
   refreshAudioUI();
+  if (readSavedGame().status === 'ok') openResumeModal(true);
   // welcome toast (after first layout so it doesn't collide with the modal layer)
   requestAnimationFrame(now => { lastFrame = now; requestAnimationFrame(frame); });
 }
@@ -5631,7 +6014,8 @@ window.Hamlet = {
   setTool, applyTool, canApply, simulateDay,
   simulateDays(n) { for (let i = 0; i < (n || 1); i++) simulateDay(); syncHUD(true); },
   recomputeStats, updateLandValues, updateOccupancy, syncHUD, fitView, recenterView,
-  resetGame, startNewCity, openBudgetModal, openHelpModal, openNewCityModal, openOptionsModal, closeModal,
+  resetGame, startNewCity, openBudgetModal, openHelpModal, openNewCityModal, openOptionsModal, openResumeModal, closeModal,
+  saveGame, loadGame, deleteSavedGame, getSaveInfo: () => { const r = readSavedGame(); return r.status === 'ok' ? r.info : null; },
   showInspector, hideInspector, setSpeed, togglePause, zoomStep,
   setSkyPhase(p) { sky.phase = ((p % 1) + 1) % 1; },
   setMoney(v) { state.money = v; syncHUD(true); },
