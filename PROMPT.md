@@ -695,9 +695,19 @@ Run once at reset and once per simulated day before growth:
   the map gives the diorama 17 px earth sides and a blurred drop shadow.
 - Ground: 5 color tones each for grass, sand and water; procedural grass tufts,
   sand specks, animated water highlights/foam at shorelines, subtle water
-  patches. Street tiles draw asphalt diamonds, sidewalk curbs on open edges,
-  dashed amber center markings toward connected neighbors, and a small center
-  mark when isolated. Undeveloped zones draw tinted hatched diamonds, animated
+  patches. Street tiles draw slate asphalt diamonds with a subtle crown and
+  deterministic aggregate flecks, pale concrete sidewalks (0.16 grid-tile strips
+  with outer highlight, inner curb line and paving joints) on open edges, white
+  edge lines hugging open curbs, dashed white centre lines toward connected
+  neighbours, and a small white centre diamond when isolated. Grid-local tile
+  coordinates `(u,v) ∈ [-0.5,0.5]²` map via
+  `P(u,v) = (cx + (u−v)·HW, cy + (u+v)·HH)`; `RH = 0.5 − 0.16` is the asphalt
+  half-width and `LINE = RH − 0.03` the edge-line inset. Centre dashes are
+  0.10 grid units long with 0.10 gaps (`s = −0.45 + 0.2k`); 3- or 4-way
+  junctions omit centre dashes, while straight/curved tiles approaching a
+  junction neighbour (≥3 road connections) draw five-bar white zebra crossings
+  just inside the shared edge and trim their centre dashes to `±0.27` first.
+  Undeveloped zones draw tinted hatched diamonds, animated
   dashed outlines, a bold R/C/I letter and a pulsing amber "!" badge when no
   street touches them.
 - Procedural architecture (all shapes drawn with Canvas primitives; windows,

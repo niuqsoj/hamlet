@@ -27,9 +27,9 @@ start fresh.
 
 [**Play online**](https://niuqsoj.github.io/hamlet/) · [Run locally](#run-it) · [Screenshots](#screenshots) · [Controls](#controls) · [How the city works](#how-the-city-works) · [Sound, music and language](#sound-music-and-language) · [Debug API](#debug-and-test-hook)
 
-[![A summer afternoon in an expanded Hamlet: a Town of 472 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
+[![A summer afternoon in an expanded Hamlet: a Town of 412 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
 
-*A summer afternoon in an expanded demo Hamlet — a Town of 472 citizens after 120 simulated days.*
+*A summer afternoon in an expanded demo Hamlet — a Town of 412 citizens after 120 simulated days.*
 
 > [!NOTE]
 > **Desktop is the primary target.** A responsive touch layout is included
@@ -81,7 +81,7 @@ the save intact.
 
 | | |
 | --- | --- |
-| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~298 KiB, no dependencies) |
+| **Deliverable** | `index.html` (HTML + CSS + one strict-mode IIFE; ~303 KiB, no dependencies) |
 | **Map** | 22 × 22 isometric tiles (64 × 32 px diamonds) with a procedural bay and woodland |
 | **Starting city** | "Hamlet", a Settlement on **March 1, Year 1**, with **$10,000**, **9%** tax, **110 citizens**, **60 / 64 jobs**, **70% happiness** |
 | **Calendar** | All months are 30 days; a simulation day lasts 1.05 s / 0.52 s / 0.30 s at 1× / 2× / 3× |
@@ -513,7 +513,8 @@ of the body. Its banner comments number the major sections:
 4. **Economy and simulation** — land value, stats, occupancy, growth/upgrades,
    budget, month settlement, tier milestones, advisor, auto-news, cars.
 5. **Camera and drawing utilities** — world/screen transforms, ISO inverse,
-   primitives, ground/water/road/zone rendering, trees, smoke, cylinders.
+   primitives, ground/water/road/zone rendering (slate asphalt, pale sidewalks,
+   white edge/centre markings, zebra crossings), trees, smoke, cylinders.
 6. **Building geometry and architecture** — windows, doors, awnings, balconies,
    chimneys, roof signs, beacons; houses, apartments, shops, offices, towers,
    factories.
@@ -723,9 +724,10 @@ emitted; the only network request was the HTML document.
   ~14 px Demand/toolbar overlap and 0.32 fit-zoom map cropping are unchanged.
 - **README captures:** five 1440 × 900 CSS captures from the shipped page were
   inspected: `hero-day.webp`, `night.webp`, `budget.webp` and `inspector.webp`
-  over the deterministic 120-day demo town (472 citizens, Town, tier 3), plus
-  `french.webp`, refreshed in the save pass to show the French Options panel
-  with the Saved city summary/actions (1802 × 1126 WebP from real Chrome).
+  over the deterministic 120-day demo town (412 citizens, Town, tier 3), plus
+  `french.webp`, refreshed in the road-styling pass to show the French Options
+  panel with the Saved city summary/actions over the same town (1800 × 1125
+  WebP from real Chrome).
 
 Checked on **2026-12-21** in real **Windows Chrome 159.0.8154.59** through the
 global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
@@ -741,6 +743,16 @@ global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
   `window.Hamlet` present (no `window.Pocketburg`), starter tier `Settlement`
   (`tierIndex` 1), and baseline stats unchanged (110 pop, 60 / 64 jobs, 70%
   happy, demand 31 / 80 / 43, 18 streets, 2 parks, 23 buildings, 11 cars). No
+  console messages or errors.
+- **Road styling (issue #2, 2026-12-26, Windows Chrome 159.0.8154.108):**
+  `drawRoad` was inspected at fit zoom, 2.4×, 4.2× and 5.6× in daylight and deep
+  night, plus a synthetic layout with straight, curved, T/cross-junction and
+  isolated street tiles. Open edges show pale concrete sidewalks with curb
+  shading and paving joints, connected lanes carry white edge lines and dashed
+  white centre lines, approaches to 3/4-way junctions show five-bar zebra
+  crossings, junctions omit centre dashes, and isolated tiles show a small
+  white centre diamond. Starter baseline stats and the 30-day fixture (116 pop,
+  63/88 jobs, 5 upgrades, $10,422.24, caps 130/48/40) were unchanged; no
   console messages or errors.
 - **Budget:** modal opened successfully with revenue +$528 (R $317, C $95,
   I $117), expenses −$133 (streets $32, parks $20, services $81), balance

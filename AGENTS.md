@@ -55,7 +55,7 @@ repository. Run and verify `index.html` directly.
 
 ## Project map
 
-Everything ships in `index.html` (~6.0k lines; ~4.6k lines of JS). The inline
+Everything ships in `index.html` (~6.2k lines; ~4.7k lines of JS). The inline
 `<script>` is one strict-mode IIFE closed at the very end; keep it that way.
 
 | Part | Responsibility |
@@ -285,6 +285,17 @@ rename an element in the markup, update that list and any modal IDs used by
   `(x*3 + y*5) % 4 === 0`). Do not draw cars or buildings in ground pass.
 - Ground pass loops diagonals `s = 0..W+H−2`; structures use the `drawables`
   sort. Ground tile fill is expanded slightly + stroked to hide diamond seams.
+- `drawRoad` paints in tile-local grid coordinates
+  (`P(u,v) = [cx + (u−v)·HW, cy + (u+v)·HH]`, `u,v ∈ [−0.5,0.5]`) so
+  sidewalks, white edge lines, dashed centre lines and zebra crossings are
+  axis-aligned in grid space and continuous across tile boundaries. Sidewalk
+  strips use width `SW = 0.16` on open edges (`RH = 0.5 − SW`), white edge lines
+  sit at `LINE = RH − 0.03`, centre dashes are 0.10 grid units with 0.10 gaps
+  (`s = −0.45 + 0.2k`), trimmed to `±0.27` before a crosswalk. Crosswalks are
+  five white bars on `connCount ≤ 2` tiles whose connected neighbour has ≥3
+  road connections; 3- or 4-way junctions omit centre dashes, and isolated
+  tiles draw a small white centre diamond. Keep the car lane offset `0.135`
+  inside `RH` and the whole routine inside one `ctx.save()/restore()`.
 - `computeSky` formulas: 175 s loop, phase 0.36 start, `night = 1 −
   smoothstep(−0.30, 0.14, sun)`, `dusk = clamp(1 − |sun|/0.34, 0, 1)`. World
   night overlay and sky gradients are applied **after** world drawing; window
@@ -478,6 +489,7 @@ rename an element in the markup, update that list and any modal IDs used by
 | Growth/upgrade probabilities or hash inputs | `growCity`, both fixtures (expansion + untouched starter), PROMPT §6.6/§9, README verification notes, AGENTS fixtures |
 | Tier thresholds/grants/names/icons | `TIERS`, `checkMilestones`, status card, localized tier names in `FR`, PROMPT table, README table, fixtures (tier index/money) |
 | Starter town layout/counts/seeds | `buildStarterTown`, baseline stats in PROMPT §3, README at-a-glance/verification, AGENTS invariants; re-verify screenshots |
+| Road visual style (asphalt palette, sidewalks, white edge/centre markings, zebra crossings) | `C.roadTone`/`C.curb`, `drawRoad`, PROMPT §7.1, README visual checks + captures, this file; keep lane offset inside `RH` and refresh road screenshots |
 | Car target/types/speeds | `targetCarCount`/`syncCars`/`updateCars`/`drawVehicle`, README traffic section, PROMPT §6.10, verification baseline cars count |
 | Sky cycle/lighting/overlay order | `computeSky`/`renderScene`/`drawBackdrop`/light collectors, PROMPT §6.1/§7.1, README day/night section, visual screenshots; music night variation reads `sky.night` |
 | Audio engine / music / SFX triggers / gains / defaults | Section 15 audio (`MUSIC_*`, `audioPad/Pluck/Bass/Bell`, `SFX`, `playSfx`, `updateAudioSettings`, gesture/visibility hooks), SFX calls in `applyTool`/`warnNoFunds`/`growCity`/`settleMonth`/`checkMilestones`/`openModal`/`closeModal`/`startNewCity`/global button click, Options audio controls/copy, README "Sound, music and language", PROMPT §6.11/§7.2–7.4/§8/§9, AGENTS invariants + audio verification step |
@@ -642,8 +654,11 @@ measured zoom 0.320 → 0.619 with inspector hidden, tap opened Cottages); audio
 unlock/music/SFX, mute, visibility suspend/resume, live English/French switching, preference
 persistence, both fixtures, manual city save/resume (validation, blocked
 storage, New/Start-fresh preservation, exact 30-day continuation, desktop/mobile
-layout), touch Inspect/pinch regression (issue #1) and screenshots passed with
-no console messages or errors. Not yet
+layout), touch Inspect/pinch regression (issue #1), road styling pass (issue
+#2: asphalt/sidewalk/white markings/zebra crossings inspected at fit, 2.4×,
+4.2× and 5.6× in day and night plus a synthetic straight/curve/junction/isolated
+road pattern, baseline and 30-day fixture unchanged) and refreshed screenshots
+passed with no console messages or errors. Not yet
 verified: human listening on speakers/headphones, physical touch hardware,
 screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
 

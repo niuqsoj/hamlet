@@ -2019,9 +2019,9 @@ const C = {
   sand: ['#eddba8', '#ead7a2', '#efdcac', '#e9d5a0', '#ecd9a5'],
   water: ['#55b4cf', '#50aecb', '#5ab8d2', '#4dabc8', '#54b2ce'],
   waterDeep: '#3e98b8',
-  road: '#5b666d',
-  roadTone: ['#5b666d', '#59646b', '#5d686f', '#58636a'],
-  curb: '#cdc6b5',
+  road: '#5f6b72',
+  roadTone: ['#5f6b72', '#5d6970', '#616d74', '#5c686f'],
+  curb: '#d8d1c0',
   curbDark: '#a9a291',
   zoneTint: { R: '#3f9f65', C: '#3f86c9', I: '#df9f35' }
 };
@@ -2961,44 +2961,143 @@ function drawGround(ctx, t, cx, cy, time) {
 function drawRoad(ctx, t, cx, cy, time) {
   const conn = roadConnections(t.x, t.y);
   const col = C.roadTone[t.tone % 4];
+  const SW = 0.16;                 // sidewalk strip width in grid units
+  const RH = 0.5 - SW;             // asphalt half-width in grid units
+  const LINE = RH - 0.03;          // white edge-line offset inside the curb
+  const P = (u, v) => [cx + (u - v) * HW, cy + (u + v) * HH];
+  const quad = (u0, v0, u1, v1, fill) => fillPoly(ctx, [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], fill);
+  const seg = (a, b, color, lw) => {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  };
+  const open = i => !conn[i];
+  ctx.save();
+  // Asphalt base, slightly oversized to hide diamond seams.
   ctx.fillStyle = col;
   diamond(ctx, cx, cy, HW + 0.5, HH + 0.5); ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
-  // Subtle lighter crown in the middle
-  ctx.fillStyle = 'rgba(255,255,255,0.035)';
-  diamond(ctx, cx, cy, HW * 0.72, HH * 0.72); ctx.fill();
+  // Subtle crown and deterministic aggregate flecks.
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  diamond(ctx, cx, cy, HW * 0.8, HH * 0.8); ctx.fill();
+  for (let k = 0; k < 3; k++) {
+    const hu = hash2(t.x * 31 + k * 7 + 3, t.y * 17 + k * 11 + 5);
+    const hv = hash2(t.x * 13 + k * 19 + 7, t.y * 37 + k * 5 + 2);
+    const p = P((hu - 0.5) * 0.54, (hv - 0.5) * 0.54);
+    ctx.fillStyle = k % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(18,26,30,0.12)';
+    ctx.beginPath(); ctx.arc(p[0], p[1], 0.8 + hu * 0.7, 0, TAU); ctx.fill();
+  }
 
-  const T = [cx, cy - HH], R = [cx + HW, cy], B = [cx, cy + HH], L = [cx - HW, cy];
-  // [connected, edge a, edge b]
-  const edges = [
-    [conn[0], T, L], [conn[1], T, R], [conn[2], R, B], [conn[3], L, B]
+  // Sidewalk strips along open edges (connections stay open asphalt).
+  const strips = [
+    { open: !conn[0], q: [-0.5, -0.5, -RH, 0.5] },   // left
+    { open: !conn[1], q: [-0.5, -0.5, 0.5, -RH] },   // top
+    { open: !conn[2], q: [RH, -0.5, 0.5, 0.5] },     // right
+    { open: !conn[3], q: [-0.5, RH, 0.5, 0.5] }      // bottom
   ];
-  // Sidewalk curbs on open edges
-  for (const [isConn, a, b] of edges) {
-    if (isConn) continue;
-    const a2 = [lerp(a[0], cx, 0.175), lerp(a[1], cy, 0.175)];
-    const b2 = [lerp(b[0], cx, 0.175), lerp(b[1], cy, 0.175)];
-    fillPoly(ctx, [a, b, b2, a2], C.curb);
-    strokeLine(ctx, a2, b2, 'rgba(64, 73, 76, 0.45)', 1.1);
-    const a3 = [lerp(a[0], cx, 0.055), lerp(a[1], cy, 0.055)], b3 = [lerp(b[0], cx, 0.055), lerp(b[1], cy, 0.055)];
-    strokeLine(ctx, a3, b3, 'rgba(255,255,255,0.4)', 0.8);
-  }
-  // Dashed centre lines toward connected neighbours
+  for (const st of strips) if (st.open) quad(st.q[0], st.q[1], st.q[2], st.q[3], C.curb);
   for (let k = 0; k < 4; k++) {
-    if (!conn[k]) continue;
-    const [a, b] = edges[k];
-    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    const dx = mx - cx, dy = my - cy, len = Math.hypot(dx, dy);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 219, 128, 0.78)'; ctx.lineWidth = 1.5; ctx.lineCap = 'butt';
-    ctx.setLineDash([3.6, 3.4]);
-    ctx.beginPath(); ctx.moveTo(cx + (dx / len) * 2.5, cy + (dy / len) * 2.5); ctx.lineTo(cx + (dx / len) * (len - 1.5), cy + (dy / len) * (len - 1.5)); ctx.stroke();
-    ctx.restore();
+    if (!strips[k].open) continue;
+    let outerA, outerB, innerA, innerB, j0, j1;
+    if (k === 0) {
+      const a = open(1) ? -RH : -0.5, b = open(3) ? RH : 0.5;
+      outerA = P(-0.5, -0.5); outerB = P(-0.5, 0.5);
+      innerA = P(-RH, a); innerB = P(-RH, b);
+      j0 = s => P(-0.5, s); j1 = s => P(-RH, s);
+    } else if (k === 1) {
+      const a = open(0) ? -RH : -0.5, b = open(2) ? RH : 0.5;
+      outerA = P(-0.5, -0.5); outerB = P(0.5, -0.5);
+      innerA = P(a, -RH); innerB = P(b, -RH);
+      j0 = s => P(s, -0.5); j1 = s => P(s, -RH);
+    } else if (k === 2) {
+      const a = open(1) ? -RH : -0.5, b = open(3) ? RH : 0.5;
+      outerA = P(0.5, -0.5); outerB = P(0.5, 0.5);
+      innerA = P(RH, a); innerB = P(RH, b);
+      j0 = s => P(0.5, s); j1 = s => P(RH, s);
+    } else {
+      const a = open(0) ? -RH : -0.5, b = open(2) ? RH : 0.5;
+      outerA = P(-0.5, 0.5); outerB = P(0.5, 0.5);
+      innerA = P(a, RH); innerB = P(b, RH);
+      j0 = s => P(s, 0.5); j1 = s => P(s, RH);
+    }
+    seg(outerA, outerB, 'rgba(255,252,242,0.62)', 0.9);
+    seg(innerA, innerB, 'rgba(58,68,70,0.55)', 1.15);
+    for (const s of [-0.25, 0, 0.25]) seg(j0(s), j1(s), 'rgba(92,96,90,0.22)', 0.8);
   }
-  if (!conn[0] && !conn[1] && !conn[2] && !conn[3]) {
-    ctx.fillStyle = 'rgba(255, 219, 128, 0.55)';
-    diamond(ctx, cx, cy, 5, 2.5); ctx.fill();
+
+  // White edge lines hugging the curbs on open edges.
+  const edgePaint = 'rgba(247,245,235,0.72)';
+  if (open(0)) seg(P(-LINE, open(1) ? -LINE : -0.5), P(-LINE, open(3) ? LINE : 0.5), edgePaint, 1.15);
+  if (open(1)) seg(P(open(0) ? -LINE : -0.5, -LINE), P(open(2) ? LINE : 0.5, -LINE), edgePaint, 1.15);
+  if (open(2)) seg(P(LINE, open(1) ? -LINE : -0.5), P(LINE, open(3) ? LINE : 0.5), edgePaint, 1.15);
+  if (open(3)) seg(P(open(0) ? -LINE : -0.5, LINE), P(open(2) ? LINE : 0.5, LINE), edgePaint, 1.15);
+
+  let connCount = 0;
+  for (let k = 0; k < 4; k++) if (conn[k]) connCount++;
+  const dirs = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+  const cross = [false, false, false, false];
+  if (connCount <= 2) {
+    for (let k = 0; k < 4; k++) {
+      if (!conn[k]) continue;
+      const nx = t.x + dirs[k][0], ny = t.y + dirs[k][1];
+      if (!isRoadAt(nx, ny)) continue;
+      let nc = 0;
+      for (const [ox, oy] of dirs) if (isRoadAt(nx + ox, ny + oy)) nc++;
+      if (nc >= 3) cross[k] = true;
+    }
   }
+
+  // Zebra crossings on straight/curved approaches to junction tiles.
+  const cwLo = 0.30, cwHi = 0.44, cwHalf = RH - 0.025, cwN = 5, cwBar = 0.062;
+  const cwGap = (2 * cwHalf - cwN * cwBar) / (cwN + 1);
+  const cwPaint = 'rgba(247,245,236,0.9)';
+  for (let k = 0; k < 4; k++) {
+    if (!cross[k]) continue;
+    for (let i = 0; i < cwN; i++) {
+      const s0 = -cwHalf + cwGap + i * (cwBar + cwGap), s1 = s0 + cwBar;
+      if (k === 0) quad(-cwHi, s0, -cwLo, s1, cwPaint);
+      else if (k === 2) quad(cwLo, s0, cwHi, s1, cwPaint);
+      else if (k === 1) quad(s0, -cwHi, s1, -cwLo, cwPaint);
+      else quad(s0, cwLo, s1, cwHi, cwPaint);
+    }
+  }
+
+  // Dashed white centre line; pattern is symmetric and continues across tiles.
+  const drawDashes = (axis, fixed, a, b) => {
+    if (b <= a) return;
+    ctx.strokeStyle = 'rgba(249,247,238,0.92)'; ctx.lineWidth = 1.25; ctx.lineCap = 'butt';
+    for (let s = -0.45; s < 0.46; s += 0.2) {
+      const lo = Math.max(a, s), hi = Math.min(b, s + 0.1);
+      if (hi - lo < 0.035) continue;
+      const p0 = axis === 'u' ? P(lo, fixed) : P(fixed, lo);
+      const p1 = axis === 'u' ? P(hi, fixed) : P(fixed, hi);
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    }
+  };
+  const arm = (k, dEnd) => {
+    if (k === 0) drawDashes('u', 0, -dEnd, -0.07);
+    else if (k === 1) drawDashes('v', 0, -dEnd, -0.07);
+    else if (k === 2) drawDashes('u', 0, 0.07, dEnd);
+    else drawDashes('v', 0, 0.07, dEnd);
+  };
+  if (connCount === 1) {
+    const k = conn.indexOf(true);
+    arm(k, cross[k] ? 0.27 : 0.45);
+  } else if (connCount === 2) {
+    const ks = [];
+    for (let k = 0; k < 4; k++) if (conn[k]) ks.push(k);
+    if ((ks[0] + 2) % 4 === ks[1]) {
+      const axis = ks[0] % 2 === 0 ? 'u' : 'v';
+      drawDashes(axis, 0, cross[ks[0]] ? -0.27 : -0.45, cross[ks[1]] ? 0.27 : 0.45);
+    } else {
+      for (const k of ks) arm(k, cross[k] ? 0.27 : 0.45);
+    }
+  } else if (connCount === 0) {
+    ctx.fillStyle = 'rgba(249,247,238,0.88)';
+    diamond(ctx, cx, cy, 5.5, 2.75); ctx.fill();
+    ctx.strokeStyle = 'rgba(249,247,238,0.55)'; ctx.lineWidth = 1;
+    diamond(ctx, cx, cy, 10, 5); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawZone(ctx, t, cx, cy, time) {
