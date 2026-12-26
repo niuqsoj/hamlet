@@ -28,9 +28,9 @@ start fresh.
 
 [**Play online**](https://niuqsoj.github.io/hamlet/) · [Run locally](#run-it) · [Screenshots](#screenshots) · [Controls](#controls) · [How the city works](#how-the-city-works) · [Sound, music and language](#sound-music-and-language) · [Debug API](#debug-and-test-hook)
 
-[![A summer afternoon in an expanded Hamlet: a Town of 412 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
+[![A summer afternoon in an expanded Hamlet: a Town of 418 citizens with houses, shops, offices, glass towers and parks beside a bay.](docs/screenshots/hero-day.webp)](https://niuqsoj.github.io/hamlet/)
 
-*A summer afternoon in an expanded demo Hamlet — a Town of 412 citizens after 120 simulated days.*
+*A summer afternoon in an expanded demo Hamlet — a Town of 418 citizens after 120 simulated days.*
 
 > [!NOTE]
 > **Desktop is the primary target.** A responsive touch layout is included
@@ -90,14 +90,16 @@ the save intact.
 | **Seasons & weather** | Calendar seasons recolor ground/park/foliage/flowers; deterministic five-day cosmetic clear/cloudy/rain/snow/fog derived from seed + date; never saved or economic |
 | **Audio** | Procedural Web Audio music + SFX, on after the first interaction; quick mute, `M`, and per-channel volume in **Options** |
 | **Languages** | **English** and **Français** (`fr-FR`); auto-detects French browsers, switches live in Options, localizes dates/numbers |
+| **Fullscreen** | Top-bar button enters/leaves browser fullscreen; hidden automatically when the browser doesn't support it |
 | **Persistence** | Manual single-slot city save in `localStorage['hamlet.save.v1']`, separate from language/audio preferences in `hamlet.prefs.v1`. A saved city is offered on startup; **New** never erases it. No autosave |
 | **Debug surface** | `window.Hamlet` (state, tools, simulation, camera, audio, language and save helpers) |
 
 ## Screenshots
 
 Every image is a real Windows Chrome capture of the shipped game at a 1440 × 900
-CSS viewport (DPR 1.25). The demo town is the deterministic starter map extended
-through the public `window.Hamlet` test hook; images are only WebP-compressed.
+CSS viewport target (measured 1442 × 902 CSS, DPR 1.25; 1803 × 1127 WebP). The
+demo town is the deterministic starter map extended through the public
+`window.Hamlet` test hook; images are only WebP-compressed.
 
 | Night falls | Monthly budget |
 | :---: | :---: |
@@ -158,6 +160,7 @@ no grant) and plays a short confetti celebration.
 | **F** | Smoothly recenter and refit the map |
 | **H** or **?** | Open the in-game handbook |
 | **M** | Mute / unmute all sound (when no modal is open) |
+| **Fullscreen button** | Enter / leave browser fullscreen (top-bar icon beside mute; hidden if the browser doesn't support it) |
 | **Esc** | Close a modal; else close the inspector; else return to Inspect |
 
 While a modal is open (Budget, Help, Options, New City or the startup
@@ -196,7 +199,7 @@ above the ticker and compacts the top bar and demand card.
 | **One finger, build tool active** | Paint tiles with the active tool |
 | **One finger, Inspect active** | Tap a tile to open the inspector (selection happens on release, not press) |
 | **Two-finger pinch / drag** | Zoom and pan the map together; cancels any pending tap so pinch never opens the inspector |
-| **On-screen buttons** | Tools, time controls, Budget, mute, Help, Options, New, and modal/save-choice buttons |
+| **On-screen buttons** | Tools, time controls, Budget, mute, fullscreen, Help, Options, New, and modal/save-choice buttons |
 
 There is no one-finger pan on touch (only pinch moves the camera); hover
 tooltips and toolbar labels are disabled on narrow screens, so tool costs live
@@ -434,7 +437,7 @@ procedurally below, keeping labels crisp at any zoom.
 
 | Region | What it holds |
 | --- | --- |
-| **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / mute / Help / Options / New buttons |
+| **Top bar** | Brand and "Mayor's Desk", four live stats (Treasury, Citizens, Jobs filled/capacity, Happiness), date + season, pause and 1×/2×/3× speed, Budget / mute / fullscreen / Help / Options / New buttons |
 | **Left toolbar** | Inspect, Road, Residential, Commercial, Industrial, Park, separator, Bulldoze; hotkey badges; hover tooltips with costs |
 | **Demand card** (bottom-left) | Vertical R / C / I bars with hover titles; compact on mobile |
 | **City status card** (bottom-right) | Current tier, next milestone, progress bar, "N to go" chip, advisor avatar + hint |
@@ -503,7 +506,7 @@ Hamlet has **one manual save slot** per browser/device; there is no autosave.
 
 | Viewport | Changes |
 | --- | --- |
-| ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/Options/New buttons become icon-only |
+| ≤ 1280 px | Brand subtitle hidden, stat/button spacing tightened, Budget/Help/Options/New labels hide; mute and fullscreen are always icon-only |
 | ≤ 1080 px | Stat labels hidden, smaller brand/logo, goals card narrower, fewer ticker hints |
 | ≤ 860 px | City status/advisor card hidden, compact date, ticker hints hidden |
 | ≤ 760 px | Mobile layout: wrapping top bar (two rows around 500 px, three at 390 px), horizontal bottom toolbar, compact demand card, no zoom buttons, 2-line ticker, inspector as a bottom sheet, single-column modals, touch-friendly hit areas |
@@ -634,6 +637,7 @@ of the body. Its banner comments number the major sections:
 | `getSaveInfo()` | method | Return `{savedAt, day, month, year, pop, money}` for a valid save, otherwise `null` |
 | `showInspector(x, y)`, `hideInspector()` | methods | Open/close the inspector |
 | `setSpeed(1..3)`, `togglePause()` | methods | Time controls (same as top-bar buttons) |
+| `toggleFullscreen()`, `isFullscreen()`, `isFullscreenSupported()` | methods | Enter/leave browser fullscreen (same as the top-bar button), query the active state, or test API support; `toggleFullscreen()` returns boolean and swallows browser rejections |
 | `setSkyPhase(p)`, `setMoney(v)` | methods | Debug helpers to set the ambient day/night phase or treasury |
 | `getEnvironment()` | method | Return derived cosmetic environment `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}` |
 | `setWeather(kind)` | method | Debug override for `'clear'`, `'cloudy'`, `'rain'`, `'snow'`, `'fog'` or `'auto'`; snaps the smoothed values and returns boolean; resets on `resetGame`/`loadGame` |
@@ -645,8 +649,9 @@ of the body. Its banner comments number the major sections:
 > [!NOTE]
 > `simulateDays`, `applyTool`, `setMoney`, `resetGame`, `setLanguage`,
 > `setAudioPrefs`, `saveGame`, `loadGame`, `deleteSavedGame`, `setWeather`,
-> `playSfx` and the camera getter mutate live state, storage or preferences;
-> this is a debug surface, not a security boundary. See
+> `toggleFullscreen`, `playSfx` and the camera getter mutate live state, storage,
+> preferences or browser presentation; this is a debug surface, not a security
+> boundary. See
 > [PROMPT.md](PROMPT.md) for the full self-contained build specification and
 > [AGENTS.md](AGENTS.md) for maintenance invariants and browser checks.
 
@@ -658,6 +663,23 @@ through the global `chrome-devtools` MCP bridge (preflight passed), serving
 390 × 844 DPR 2 (`mobile, touch`) emulation. No console messages or errors were
 emitted; the only network request was the HTML document.
 
+- **Fullscreen button (issue #3, 2026-12-26):** the top-bar button beside mute
+  reported `isFullscreenSupported() === true`, `title`/`aria-label`
+  `Enter fullscreen`, `aria-pressed="false"`, and showed the enter icon (exit
+  icon hidden). A real click on the foreground Windows Chrome window entered
+  fullscreen on `<html>`: `isFullscreen()` became true, the button gained
+  `.is-fullscreen`, `aria-pressed="true"`, `Exit fullscreen` labels and the
+  inward icon; clicking again restored the normal view. In French the labels
+  were `Passer en plein écran` / `Quitter le plein écran` both on load and when
+  switching language live while fullscreen. A simulated unsupported browser
+  (fullscreen flags off, request methods removed) hid the button (`hidden`,
+  `display:none`, width 0) and made `toggleFullscreen()` return false; a
+  rejected request (unfocused window) left state untouched with no console
+  error. Desktop top bars at 1442, 1302 and 1280 CSS px had no child overlap or
+  overflow (at 1280 all action labels were icon-only); the 390 × 844 French
+  mobile top bar stayed 138 px / three rows with a 229.6 px six-button action
+  row. Baseline stats and both fixtures were unchanged, Options with a save
+  still measured 346 × 808, and only the HTML document was requested.
 - **Audio unlock and music:** before any user gesture `getAudioState()` reported
   `contextState: "none"`, `unlocked: false`, `playingMusic: false`. After a real
   window click on **Options**, the context was `running`, unlocked true and the
@@ -745,21 +767,26 @@ emitted; the only network request was the HTML document.
     untouched. Forced `setItem`, `getItem` and `removeItem` failures produced
     localized error notices, preserved the existing save bytes and left the
     current town intact. No console messages or errors were emitted.
-- **Mobile 390 × 844 (French):** the five-button action row still makes the
-  wrapping top bar 138 px tall (three rows: brand/time, actions, stats) with no
-  overlapping children; `computeLayout()` placed toasts at 158 px below it. The
+- **Mobile 390 × 844 (French):** the six-button action row (Budget, mute,
+  fullscreen, Help, Options, New) makes the wrapping top bar 138 px tall (three
+  rows: brand/time, actions, stats) with no overlapping children (action row
+  229.6 px wide); `computeLayout()` placed toasts at 158 px below it. The
   resume prompt (settled) measured **346 × 417 px** and fit without scrolling.
   The Options modal with the Saved city box measured **346 × 808 px** inside the
   390 × 844 viewport, with 878 px of content in an 806 px client area (~72 px
   internal scroll); after scrolling, Back to the city was fully visible, all controls
   were reachable, and document width stayed 390. The previously documented
   ~14 px Demand/toolbar overlap and 0.32 fit-zoom map cropping are unchanged.
-- **README captures:** five 1440 × 900 CSS captures from the shipped page were
+- **README captures:** five 1440 × 900 CSS captures (measured 1442 × 902 CSS,
+  1803 × 1127 WebP) from the shipped page were refreshed with the new
+  fullscreen top-bar button and
   inspected: `hero-day.webp`, `night.webp`, `budget.webp` and `inspector.webp`
-  over the deterministic 120-day demo town (412 citizens, Town, tier 3), plus
-  `french.webp`, refreshed in the seasons/weather pass in clear weather over the
-  same town to show the French Options panel with the Saved city
-  summary/actions (1800 × 1125 WebP from real Chrome).
+  over the deterministic 120-day demo town (418 citizens, 229 / 306 jobs, 62%
+  happiness, $15,030, Town, tier 3, 67 buildings, four monthly ledgers), plus
+  `french.webp` showing the French Options panel with the Saved city summary
+  (Population 418 · Trésorerie 15 030 $). The demo town was extended through
+  `window.Hamlet`, saved, reloaded and continued (welcome-back ticker), with
+  clear weather and deep night (`setSkyPhase(0.8)`) for the night capture.
 
 Checked on **2026-12-21** in real **Windows Chrome 159.0.8154.59** through the
 global `chrome-devtools` MCP bridge (preflight passed), serving this folder with
@@ -833,10 +860,16 @@ profiling, or browsers other than Chrome.
 - **Phone portrait layout is best-effort, not mobile-first.** At 390 × 844 the
   fit zoom clamps at 0.32, so the 22 × 22 map spans roughly x = −30 to 420 and
   is cropped about 30 px per side. The compact Demand card also overlaps the
-  right edge of the bottom toolbar by about 14 px, and the added mute/Options
-  buttons wrap the top bar to three rows (138 px), leaving less map height.
-  Landscape tablets/desktops are the intended targets; fixing `computeFit()` /
-  mobile dock CSS is the first mobile task (see AGENTS.md).
+  right edge of the bottom toolbar by about 14 px, and the six action buttons
+  (Budget, mute, fullscreen, Help, Options, New) wrap the top bar to three rows
+  (138 px), leaving less map height. Landscape tablets/desktops are the intended
+  targets; fixing `computeFit()` / mobile dock CSS is the first mobile task
+  (see AGENTS.md).
+- **Fullscreen depends on the browser.** The top-bar button uses the browser
+  Fullscreen API (standard with a WebKit-prefixed fallback) and hides itself
+  when the API is unavailable; browser or OS fullscreen policies (kiosk mode,
+  embedded frames, some mobile browsers) may refuse the request, in which case
+  the game stays in its current view without errors.
 - **Manual single-slot save only.** One city can be stored per browser profile
   in `localStorage['hamlet.save.v1']`; there is no autosave, named slot,
   export/import, cloud sync or undo history. Clearing site data removes it.

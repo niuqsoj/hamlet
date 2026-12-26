@@ -60,8 +60,8 @@ Everything ships in `index.html` (~6.5k lines; ~5.1k lines of JS). The inline
 
 | Part | Responsibility |
 | --- | --- |
-| `<style>` block | Design tokens, top bar (incl. quick-mute transition), toolbar, Demand/Status cards, inspector, zoom controls, ticker, hover pill, toasts, Budget/Help/Options/New City modals, Saved city box and startup resume prompt, animations, responsive breakpoints (`1280 / 1080 / 860 / 760 px`, `max-height 740 / 650`), reduced-motion CSS |
-| `<body>` markup | `<canvas id="game">` plus `#ui`: `#topbar` (5 top actions incl. `#btnMute`, `#btnOptions`), `#toolbar` (filled by JS), `#demandCard`, `#goalsCard`, `#inspector`, `#zoomControls`, `#ticker`, `#toasts`, `#hoverTip`, `#modalRoot`; static copy carries `data-i18n*` attributes |
+| `<style>` block | Design tokens, top bar (incl. quick-mute/fullscreen icon transitions), toolbar, Demand/Status cards, inspector, zoom controls, ticker, hover pill, toasts, Budget/Help/Options/New City modals, Saved city box and startup resume prompt, animations, responsive breakpoints (`1280 / 1080 / 860 / 760 px`, `max-height 740 / 650`), reduced-motion CSS |
+| `<body>` markup | `<canvas id="game">` plus `#ui`: `#topbar` (6 top actions incl. `#btnMute`, `#btnFullscreen`, `#btnOptions`), `#toolbar` (filled by JS), `#demandCard`, `#goalsCard`, `#inspector`, `#zoomControls`, `#ticker`, `#toasts`, `#hoverTip`, `#modalRoot`; static copy carries `data-i18n*` attributes |
 | `1. Helpers` | `clamp`/`lerp`, preferences (`PREF_KEY`, `loadPrefs`/`savePrefs`), inline `FR` dictionary + `tr`/`trCount`, locale `nf`/`percent`/`money`, cached `shade`/`rgba`, `mulberry32`, `hash2`, `hash3`, largest-remainder `apportion` |
 | `2. Game data` | `TOOLS` + inline SVG icons, `ZONES` caps/localized getters, `TIERS`, localized months, `seasonKeyOf`/`seasonOf`, `SEASON_MONTHS`/`SEASON_LABEL_KEYS`, terrain `C` colors, `SEASON_GROUND`, `WEATHER_PRESETS`/`WEATHER_BY_SEASON`, building/car palettes, confetti colors |
 | `3. State & world generation` | Constants (`W/H/HW/HH`, `LABOR_RATIO`, `SKY_CYCLE`, `DAY_SECONDS`, `INITIAL_SEED`), module-level state/camera/input vars (`env` derived cosmetic environment), tile helpers, `weatherKindFor`, `updateEnvironment`, `seasonGround`, `generateWorld`, `computeWaterDistances`, `buildStarterTown`, `resetGame`; **City save** block: `SAVE_KEY`/`SAVE_VERSION`, whitelist serializers (`serializeDeco`, `serializeDev`, `buildSaveData`), `validateSavedGame`, `readSavedGame`, `saveInfoFrom`, `formatSavedAt`, `saveGame`, `loadGame`, `deleteSavedGame`, `showSaveNotice`, `saveUi` |
@@ -74,11 +74,11 @@ Everything ships in `index.html` (~6.5k lines; ~5.1k lines of JS). The inline
 | `8c. Industry, parks, lamps & traffic` | `drawFactoryTile`, `drawLampAt`, park helpers, `drawParkTile`, `drawBldg` dispatch + cut-off badge |
 | `9. Vehicles` | `carPos`, `pickNextRoad`, `spawnRoadTiles`, `targetCarCount`, `syncCars`, `updateCars`, `convexHull`, `drawVehicle` |
 | `10. Scene rendering` | Cloud sprite/backdrop, `drawWeatherBackdrop`/`drawWeatherVeil`/`drawWeatherFx`, `applyCamera`, `drawMapSlab`, hover preview/selection, `buildDrawables`, `renderScene` pipeline |
-| `11. HUD, ticker, tools & tools application` | DOM cache (`btnMute`, `btnOptions`), `buildToolbar`/`syncToolButtons`, HUD sync, time UI, structured ticker (`newsFeed` objects), toasts (`activeToasts`), floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` with localized reasons and SFX hooks |
+| `11. HUD, ticker, tools & tools application` | DOM cache (`btnMute`, `btnFullscreen`, `btnOptions`), `buildToolbar`/`syncToolButtons`, HUD sync, time UI, fullscreen toggle (`fullscreenElement`, `fullscreenSupported`, `toggleFullscreen`, `refreshFullscreenUI`), structured ticker (`newsFeed` objects), toasts (`activeToasts`), floaters/confetti, hover pill, `canApply`/`warnNoFunds`/`applyTool`/`afterWorldChange` with localized reasons and SFX hooks |
 | `12. Inspector & modals` | Localized inspector rendering, modal infrastructure, Budget/Help/Options/New City/resume HTML, `updateBudgetModal`, Options controls, Saved city box (`savedSummaryHtml`, `saveBoxInner`, `updateSaveBox`, `focusSaveAction`, `openResumeModal`), modal action dispatch, `startNewCity` |
-| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility |
+| `13. Camera, input & main loop` | `computeLayout` (also positions `#toasts` below topbar)/`computeFit`/`fitView`/zoom/clamp, `resizeCanvas`, pointer handlers (incl. deferred touch/pen Inspect tap and tap cancellation), pinch/pan/stroke, keyboard incl. `M`, event binding incl. gesture unlock/visibility and `fullscreenchange`/`webkitfullscreenchange`, `init` refresh of fullscreen UI |
 | `14. Main loop` | `updateCameraKeys`/`updateCameraTarget`/`updateAmbient`, `frame`, `init`, `window.Hamlet` debug API |
-| `15. Audio, preferences & localization` | lazy AudioContext/compressor/analyser, music scheduler (`MUSIC_CHORDS`/`MUSIC_PATTERNS`, pads/plucks/bass/bells), SFX synth map + throttles, gain/mute/visibility lifecycle, Options preference helpers, `translateStaticDom`/`applyLanguage`/`setLanguage`, debug audio/language hooks |
+| `15. Audio, preferences & localization` | lazy AudioContext/compressor/analyser, music scheduler (`MUSIC_CHORDS`/`MUSIC_PATTERNS`, pads/plucks/bass/bells), SFX synth map + throttles, gain/mute/visibility lifecycle, Options preference helpers, `translateStaticDom`/`applyLanguage` (incl. `refreshFullscreenUI`)/`setLanguage`, debug audio/language/fullscreen hooks |
 
 DOM lookups are centralized in `cacheDom()` (an IDs array). If you add or
 rename an element in the markup, update that list and any modal IDs used by
@@ -394,6 +394,19 @@ rename an element in the markup, update that list and any modal IDs used by
   toggles/sliders write `prefs`, call `savePrefs()` + `updateAudioSettings()`;
   language buttons call `setLanguage(next)`. Keep `updateAudioSettings()` as the
   single source for gains/scheduler across ensure/resume/visibility/settings.
+- **Fullscreen button:** `#btnFullscreen` calls the browser Fullscreen API on
+  `document.documentElement` (standard `requestFullscreen`/`exitFullscreen` with
+  `webkit*` fallbacks), returns boolean from `toggleFullscreen()`, and catches
+  rejected promises so a denied request leaves the town and UI state unchanged
+  with no console error. `refreshFullscreenUI()` toggles `hidden` when
+  `fullscreenSupported()` is false (no `hidden`/`display:none` spacing),
+  toggles `.is-fullscreen`, `aria-pressed`, swaps `.fs-enter`/`.fs-exit` SVGs,
+  and sets localized `title`/`aria-label` (`Enter fullscreen` / `Exit fullscreen`
+  ↔ `Passer en plein écran` / `Quitter le plein écran`). It runs in `init()`,
+  `applyLanguage()`, on `fullscreenchange`/`webkitfullscreenchange`, and after
+  failed/request catches. Do not add `data-i18n-title`/`data-i18n-aria` to the
+  button (the label is state-dependent, like mute), and never persist
+  fullscreen state in prefs or saves; the browser owns it.
 - Inspector shows/hides via `.hidden` class (`visibility:hidden` + fade/slide).
   Zoom controls rely on DOM order and the CSS sibling rule
   `#inspector:not(.hidden) ~ #zoomControls`; keep `#inspector` before
@@ -427,8 +440,8 @@ rename an element in the markup, update that list and any modal IDs used by
 
 ### Mobile and responsive gotchas
 
-- Breakpoints: 1280 (compact top bar/icon-only Budget/Help/Options/New buttons; mute is always icon-only; stat labels hidden, goal card narrower, fewer hints, toolbar top 92), 860 (hide goals/advisor, hide season, ticker hints hidden), 760 (mobile: wrapping top bar, bottom horizontal toolbar, compact demand card, hidden zoom controls, bottom-sheet inspector, two-line ticker, single-column modals, tool tooltips disabled), height 740 & ≥761 (advisor hidden, smaller controls), height 650 (demand card left 78, hide hints), `prefers-reduced-motion` (CSS only).
-- The top bar now has **five** action buttons (Budget, mute, Help, Options, New). At 390 px width it wraps to three rows (brand + time, action row, stats row) and measures **138 px** tall; around 500 px it fits in two rows. `computeLayout()` sets `#toasts.style.top = max(92, topbar.bottom + 12)px` so toasts clear whichever height results (158 px at 390 px) — do not revert to a hardcoded mobile toast top. With the Saved city box, Options measures **346 × 808** at 390 × 844 after its animation settles (inner scroll ~72 px; all controls including Back to the city reachable); the startup resume prompt measures **346 × 417** and fits without scrolling. Document width stays 390.
+- Breakpoints: 1280 (compact top bar/icon-only Budget/Help/Options/New buttons; mute and fullscreen are always icon-only; stat labels hidden, goal card narrower, fewer hints, toolbar top 92), 860 (hide goals/advisor, hide season, ticker hints hidden), 760 (mobile: wrapping top bar, bottom horizontal toolbar, compact demand card, hidden zoom controls, bottom-sheet inspector, two-line ticker, single-column modals, tool tooltips disabled), height 740 & ≥761 (advisor hidden, smaller controls), height 650 (demand card left 78, hide hints), `prefers-reduced-motion` (CSS only).
+- The top bar now has **six** action buttons (Budget, mute, fullscreen, Help, Options, New). At 390 px width it wraps to three rows (brand + time, action row, stats row) and measures **138 px** tall; the French action row measured **229.6 px** wide with no child overlap. Around 500 px it fits in two rows. `computeLayout()` sets `#toasts.style.top = max(92, topbar.bottom + 12)px` so toasts clear whichever height results (158 px at 390 px) — do not revert to a hardcoded mobile toast top. With the Saved city box, Options measures **346 × 808** at 390 × 844 after its animation settles (inner scroll ~72 px; all controls including Back to the city reachable); the startup resume prompt measures **346 × 417** and fits without scrolling. Document width stays 390.
 - Known phone-portrait issues (do not claim mobile-first without fixing):
   - 390 × 844 emulation: `computeFit()` clamps zoom at 0.32, so the map spans
     roughly x = −30..420 and is cropped ~30 px per side. A real fit would allow
@@ -461,11 +474,16 @@ rename an element in the markup, update that list and any modal IDs used by
 - Debug methods now include `openOptionsModal`, `openResumeModal`,
   `setLanguage(lang)`, `getLanguage()`, `getPreferences()`,
   `setAudioPrefs(partial)`, `getAudioState()`, `playSfx(name)`,
-  `getEnvironment()` and `setWeather(kind)`. `getEnvironment()` returns rounded
+  `getEnvironment()`, `setWeather(kind)`, `toggleFullscreen()`,
+  `isFullscreen()` and `isFullscreenSupported()`. `getEnvironment()` returns rounded
   derived `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}`;
   `setWeather('clear'|'cloudy'|'rain'|'snow'|'fog'|'auto')` sets the debug
   override, snaps smoothed values and returns boolean (reset on
   `resetGame`/`loadGame`).
+  `toggleFullscreen` requests entry/exit on `document.documentElement` and
+  returns boolean (false when unsupported or the call throws; async rejection
+  only refreshes the button); `isFullscreen`/`isFullscreenSupported` query the
+  browser API and never touch prefs, state or saves.
   `setLanguage` saves prefs and calls `applyLanguage()` without touching town
   state; `setAudioPrefs` updates only audio keys (not `lang`), clamps volumes and
   applies/saves; `getAudioState` returns analyser RMS/peak for automated
@@ -518,6 +536,7 @@ rename an element in the markup, update that list and any modal IDs used by
 | Preference schema / defaults / storage | `PREF_KEY`, `PREF_DEFAULTS`, `detectLanguage`, `loadPrefs`, `savePrefs`, `setAudioPrefs`, `setLanguage`, `toggleMute`, Options controls, README persistence/API/verification, PROMPT §2/§6.12/§8/§9, this file; reload test with no save → starter town, prefs preserved; never add game fields to prefs |
 | City save / startup resume / save storage | `SAVE_KEY`/`SAVE_VERSION`, `SAVE_*` whitelists, `buildSaveData`, `validateSavedGame`, `readSavedGame`, `saveGame`, `loadGame`, `deleteSavedGame`, `formatSavedAt`, `saveUi`, `saveBoxInner`/`updateSaveBox`/`focusSaveAction`, `openResumeModal`, save/resume CSS + FR copy, `init`/`applyLanguage`/Escape/backdrop/action dispatch, debug hooks, README "Saving a city"/persistence/API/verification, PROMPT §2/§6.13/§7.2–7.4/§8/§9, this file. Re-run save→reload→load fidelity, corrupt/blocked-storage cases, New/Start-fresh preservation, exact 30-day continuation, mobile Options scroll (346 × 808) and resume fit (346 × 417), and refresh `french.webp` when the Options modal changes |
 | Top-bar buttons / Options modal / mute UI / modal plumbing | HTML `#btnMute`/`#btnOptions`, CSS `.icon-only`/`.muted`/options/save styles, `cacheDom`, `bindEvents`, `modalMode='options'`, `openOptionsModal`, `toggleMute`, Help controls grid (`M`) + save note, README controls/interface/screenshots, PROMPT §6.11/§6.12/§7.2–7.4, this file |
+| Fullscreen button / browser Fullscreen API | HTML `#btnFullscreen` + `.fs-enter`/`.fs-exit` icons, CSS `.is-fullscreen`/`[hidden]`/icon swap, `fullscreenElement`/`fullscreenSupported`/`toggleFullscreen`/`refreshFullscreenUI`, `cacheDom`, `bindEvents` (`fullscreenchange`/`webkitfullscreenchange`), `init`/`applyLanguage` refresh, FR labels `Passer en plein écran`/`Quitter le plein écran`, debug hooks `toggleFullscreen`/`isFullscreen`/`isFullscreenSupported`, README controls/interface/API/verification/screenshots, PROMPT §5.2/§7.2/§7.4/§8/§9/§10, this file; keep hidden-when-unsupported behavior and no prefs/save fields, re-verify desktop 1280/1300/1440 and 390×844 French topbar |
 | UI markup/IDs/events | matching CSS + `cacheDom` + handlers + modal IDs, `data-i18n*` attrs, Help/README controls, responsive checks |
 | Responsive CSS/layout | `computeLayout`/`computeFit` (incl. dynamic `#toasts.top`), README breakpoint table + known limits, PROMPT §4.3/§7.4, AGENTS mobile gotchas; re-measure 390×844 and 1300 px |
 | Debug API members or reset flow | end-of-file `window.Hamlet` (incl. language/audio/save hooks), README API table + verification, PROMPT §8/§9, this file |
@@ -566,6 +585,17 @@ preflight:
      62, demand 27/77/41, net +$630; back to 9% → baseline). Verify modal open
      freezes cars/day timer, closing resumes, and unlocked music keeps playing
      (not paused/suspended) while a modal is open.
+   - **Fullscreen:** bring the Chrome window to the foreground
+     (`select_page(bringToFront:true)`) and click `#btnFullscreen` with MCP
+     `click`; verify `isFullscreen()`/`document.fullscreenElement`, `.is-fullscreen`,
+     swapped `.fs-enter`/`.fs-exit` icons, `aria-pressed`, and localized
+     `Enter fullscreen`/`Exit fullscreen` ↔ `Passer en plein écran`/`Quitter le
+     plein écran` labels (also after live language switches while fullscreen).
+     Click again to exit. Simulate unsupported (fullscreenEnabled/
+     webkitFullscreenEnabled false + request methods undefined) and verify the
+     button hides and `toggleFullscreen()` returns false without console errors;
+     a rejected request must leave the town/UI state untouched. Do not expect
+     plain JS `requestFullscreen()` without a trusted click to succeed.
    - Options: toggle Music/SFX, drag both volume sliders, click Mute all sound,
      verify `getPreferences()`, localStorage JSON, disabled row styling, focus
      retention and that quick-mute `.muted` + title/aria stay in sync.
@@ -649,7 +679,8 @@ preflight:
    alt text/captions and AGENTS capture list for added/removed images.
 11. **Mobile emulation check:** `emulate({pageId, viewport:"390x844x2,mobile,touch"})`,
     reload, wait, verify responsive rules: center/width 390, no horizontal body
-    scroll, top-bar children have no overlap (now 3 rows / 138 px in French),
+    scroll, top-bar children have no overlap (now 3 rows / 138 px in French,
+    six-button action row ~229.6 px wide with the fullscreen button visible),
     toasts top below topbar (158 px via `computeLayout`), single-column
     modals/toolbar dock/two-line ticker intact. With the Saved city box, Options
     at 390 × 844 measures about 346 × 808 after its animation settles and scrolls
@@ -657,7 +688,8 @@ preflight:
     resume prompt fits (~346 × 417). Confirm load/delete confirmation buttons remain reachable. Record known
     measured caveats (map clipping, demand/toolbar overlap, 3-row topbar) rather
     than treating desktop screenshots as phone verification. Clean up with
-    `emulate({pageId})`.
+    `emulate({pageId})` (recheck page/modals afterwards: clearing emulation can
+    reload and reopen the resume prompt when a save exists).
 12. **Update docs:** if behavior or numbers changed, edit README/PROMPT/AGENTS
     together, including the verification date/browser/measured values. Refresh
     `french.webp` when Options changes (it now includes Saved city). Run the JS
@@ -683,7 +715,17 @@ pass (clear/cloudy/rain/snow/fog override snapshots and visuals at fit, zoomed
 town and deep night, 270-day spring→summer→autumn→winter schedule,
 save→load environment fidelity with no weather fields in save JSON, mobile
 390 × 844 rain check, baseline/starter 30-day fixture unchanged, no console
-errors) and refreshed screenshots passed with no console messages or errors.
+errors), fullscreen pass (issue #3: top-bar `#btnFullscreen` enter/exit via
+trusted clicks in real Windows Chrome with `.is-fullscreen`/aria/icon/title
+updates in English and French including live language switches while
+fullscreen, unsupported fallback hides the button and `toggleFullscreen()`
+returns false, rejected request leaves state untouched, desktop 1442/1302/1280
+CSS topbar no overlap and 390 × 844 French mobile topbar 138 px / six-button
+action row 229.6 px with no overlap, Options with save still 346 × 808,
+baseline and both fixtures unchanged, only the HTML document requested) and
+refreshed screenshots over a new deterministic 120-day demo town (418
+citizens, Town, 229/306 jobs, 62% happy, $15,030, 67 buildings, four ledgers)
+passed with no console messages or errors.
 Not yet
 verified: human listening on speakers/headphones, physical touch hardware,
 screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
@@ -692,8 +734,13 @@ screen-reader traversal, FPS/long-session performance, non-Chrome browsers.
 
 - **Mobile polish** is the main open UI task: fix the 0.32 fit-zoom clamp clipping
   at 390 px width and the Demand/toolbar overlap without regressing desktop fit
-  or baseline values; the five-button action row also makes the 390 px top bar
-  three rows (138 px). Add a physical-phone check after fixing.
+  or baseline values; the six-button action row (Budget, mute, fullscreen, Help,
+  Options, New) also makes the 390 px top bar three rows (138 px). Add a
+  physical-phone check after fixing.
+- **Fullscreen needs browser support.** `#btnFullscreen` hides itself when the
+  Fullscreen API is unavailable, and browser/OS policies (embedded frames, kiosk
+  mode, some mobile browsers) can reject a request; the game stays in place
+  without errors. Fullscreen state is browser-owned and never saved.
 - **Manual single-slot save only.** One city per browser profile lives in
   `localStorage['hamlet.save.v1']`, separate from prefs; no autosave, named
   slots, export/import, cloud sync, save history or undo. Clearing site data

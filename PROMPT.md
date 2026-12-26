@@ -246,7 +246,8 @@ painted expansion scenario are in §9.
 | `M` | Toggle master mute (only when no modal is open; Options modal has its own mute toggle) |
 | `+` / `=` / `-` | Zoom step around anchor |
 | `Esc` | Close modal (ignored by the startup saved-city prompt) → else close inspector → else return to Inspect |
-| Top-bar buttons | Budget, speaker quick-mute, Help, Options, New; all action labels become icon-only at ≤ 1280 px |
+| Top-bar buttons | Budget, speaker quick-mute, fullscreen, Help, Options, New; all action labels become icon-only at ≤ 1280 px (mute and fullscreen are always icon-only) |
+| Fullscreen button | Toggle browser fullscreen on `document.documentElement` via the Fullscreen API (with a WebKit-prefixed fallback); hidden when unsupported. Uses dynamic localized `Enter fullscreen` / `Exit fullscreen` (`Passer en plein écran` / `Quitter le plein écran`) `title`/`aria-label`, `aria-pressed`, and swaps the enter/exit icons; rejected or failed requests leave the view unchanged |
 | Zoom buttons | + (×1.25), − (×0.8), recenter |
 | Touch one finger | Active build tool paints. In Inspect, touch/pen selection resolves on `pointerup` only if movement is ≤ 10 px, no second pointer joined and no cancel occurred; mouse Inspect still opens on left `pointerdown` |
 | Touch two fingers | Pinch zoom + pan around midpoint; clears any pending tap/hover and never opens the inspector |
@@ -806,9 +807,15 @@ Run once at reset and once per simulated day before growth:
   brand logo tile + "Hamlet"/"Mayor's Desk"; four stat cards (Treasury,
   Citizens, Jobs `filled / cap`, Happiness `%`); date + season block; segmented
   time controls (pause button, 1×, 2×, 3×); top actions (primary gold Budget,
-  speaker quick-mute, Help, Options, New). Icons are inline SVGs; all button
-  labels hide at ≤ 1280 px. Quick-mute uses `aria-pressed` + localized
-  `title`/`aria-label`, swaps waves/slash paths and adds `.muted`.
+  speaker quick-mute, fullscreen toggle, Help, Options, New). Icons are inline
+  SVGs; all button labels hide at ≤ 1280 px (quick-mute and fullscreen are
+  always icon-only). Quick-mute uses `aria-pressed` + localized
+  `title`/`aria-label`, swaps waves/slash paths and adds `.muted`. The
+  fullscreen toggle uses the same `aria-pressed` + localized `title`/`aria-label`
+  pattern, swaps `.fs-enter`/`.fs-exit` icons, adds `.is-fullscreen`, hides
+  itself (`hidden`, `display:none`) when the browser has no Fullscreen API, and
+  refreshes on `fullscreenchange`/`webkitfullscreenchange`, init and language
+  switches.
 - **Toolbar** left 16 / top 98, radius 20, vertical 46 px buttons in order:
   Inspect, Road, R, C, I, Park, separator, Bulldoze. Each has hover/focus
   tooltip to the right (localized name + localized cost/Free), hotkey badge,
@@ -922,7 +929,8 @@ Run once at reset and once per simulated day before growth:
 ### 7.4 Responsive behavior
 
 - Breakpoints and effects: **≤ 1280** (hide brand subtitle; tighten stats; hide
-  Budget/Help/Options/New labels, keeping speaker icon-only; tighten gaps);
+  Budget/Help/Options/New labels, keeping speaker and fullscreen icon-only;
+  tighten gaps);
   **≤ 1080** (hide stat labels; smaller brand/logo; narrower City status; fewer
   ticker hints; toolbar/inspector top 92); **≤ 860** (hide City status card,
   hide season label, compact timebox, hide ticker hints); **≤ 760** (wrapping top
@@ -943,8 +951,9 @@ Run once at reset and once per simulated day before growth:
 - Documented phone-portrait caveats for the current implementation:
   fit zoom clamps at 0.32 on 390 px width (map ≈ −30..420, clipped ~30 px per
   side), compact Demand card overlaps the toolbar edge by ~14 px, and the
-  five-button action row wraps the top bar to three rows (138 px). Desktop and
-  landscape tablet remain the reference form factors.
+  six-button action row (Budget, mute, fullscreen, Help, Options, New) wraps the
+  top bar to three rows (138 px; measured action row 229.6 px wide at 390 px).
+  Desktop and landscape tablet remain the reference form factors.
 
 ## 8. Debug API — `window.Hamlet`
 
@@ -963,9 +972,16 @@ directly or on `DOMContentLoaded`):
   `zoomStep(factor)`, `resetGame(seed)`, `startNewCity()`, `openBudgetModal()`,
   `openHelpModal()`, `openOptionsModal()`, `openNewCityModal()`,
   `openResumeModal()`, `closeModal()`, `showInspector(x, y)`, `hideInspector()`,
-  `setSpeed(n)`, `togglePause()`, `setSkyPhase(p)`, `setMoney(v)`,
+  `setSpeed(n)`, `togglePause()`, `toggleFullscreen()`, `isFullscreen()`,
+  `isFullscreenSupported()`, `setSkyPhase(p)`, `setMoney(v)`,
   `getEnvironment()`, `setWeather(kind)`, `saveGame()`, `loadGame()`,
   `deleteSavedGame()`, `getSaveInfo()`.
+- Fullscreen hooks: `toggleFullscreen()` requests entry/exit on
+  `document.documentElement` and returns a boolean (false when unsupported or
+  the call throws; async browser rejection is swallowed and only refreshes the
+  button UI); `isFullscreen()` reports whether a fullscreen element is active;
+  `isFullscreenSupported()` reports Fullscreen API availability. Fullscreen
+  state is browser-owned and is never stored in preferences or city saves.
 - Environment hooks: `getEnvironment()` returns a rounded snapshot
   `{season, weather, override, cloud, rain, snow, fog, wet, snowCover}` after
   refreshing targets from state; `setWeather(kind)` accepts
@@ -1026,9 +1042,12 @@ A rebuild is complete when all of the following hold in a desktop browser:
 3. Controls: toolbar clicks and keys 1–7 switch tools; left-drag paints
    contiguous road/zone tiles with correct costs; right-drag pans; wheel zooms
    around the cursor; WASD pans; F animates back to fit; Space pauses/resumes;
-   H/Esc open/close help; `M` and the speaker button mute/unmute; Options opens
-   its modal; Esc exits modals (except the startup saved-city prompt)/inspector/
-   tool. No-op invalid clicks never charge money or crash. Modals freeze
+   H/Esc open/close help; `M` and the speaker button mute/unmute; the top-bar
+   fullscreen button enters/leaves browser fullscreen, updating `isFullscreen()`,
+   `.is-fullscreen`, `aria-pressed`, localized title/aria-label and enter/exit
+   icons, while the button hides itself when the API is unavailable; Options
+   opens its modal; Esc exits modals (except the startup saved-city prompt)/
+   inspector/tool. No-op invalid clicks never charge money or crash. Modals freeze
    simulation/traffic but not music or the sky. Touch/pen Inspect must not open
    the inspector on `pointerdown`: with the first finger on a building, adding a
    second pointer and pinching changes zoom with the inspector staying hidden
@@ -1113,8 +1132,10 @@ A rebuild is complete when all of the following hold in a desktop browser:
     (`<html lang="fr">`, French title/meta, `10 000 $`, `70 %`, `1 mars · An 1`,
     `Bourgade`, `Le Héraut d’Hamlet`, localized toolbar/tooltips/inspector/hover
     pills/news/toasts/validation reasons/Help/Budget/Options/New City and
-    saved-city/resume copy). Switching `fr → en → fr` — including while any
-    modal or the saved-city prompt is open — updates every visible surface and
+    saved-city/resume copy, plus dynamic fullscreen labels `Passer en plein
+    écran` / `Quitter le plein écran`). Switching `fr → en → fr` — including
+    while any modal, the saved-city prompt or fullscreen itself is active —
+    updates every visible surface and
     ticker/toast history immediately with zero leftover `{placeholder}` tokens
     or English strings in French mode, without resetting town state; an open
     load/delete confirmation or save notice is preserved and retranslated.
@@ -1122,21 +1143,22 @@ A rebuild is complete when all of the following hold in a desktop browser:
     `Hamlet Herald`. Language/audio prefs and any saved city persist; the live
     unsaved town does not.
 13. Responsive/layout: at 1440 / 1300 / 1280 px no top-bar child overflows or
-    overlaps; all action labels are icon-only at ≤ 1280 px. At 390 × 844 (DPR 2,
-    mobile/touch, French) the top bar wraps to three rows within 374 px with no
-    child overlap (138 px tall), toasts are placed 12 px below it (158 px), the
-    body has no horizontal scroll, the startup prompt fits, and the Options
-    modal (including the Saved city box) stays inside the viewport and scrolls
-    internally so every control, including Back to the city, is reachable.
-    Known caveats remain: 0.32 fit-zoom clamp cropping ~30 px per side and
-    ~14 px Demand/toolbar overlap.
+    overlaps; all action labels are icon-only at ≤ 1280 px (mute and fullscreen
+    are always icon-only). At 390 × 844 (DPR 2, mobile/touch, French) the
+    six-button action row wraps the top bar to three rows within 374 px with no
+    child overlap (138 px tall; action row ~229.6 px wide), toasts are placed
+    12 px below it (158 px), the body has no horizontal scroll, the startup
+    prompt fits, and the Options modal (including the Saved city box) stays
+    inside the viewport and scrolls internally so every control, including Back
+    to the city, is reachable. Known caveats remain: 0.32 fit-zoom clamp
+    cropping ~30 px per side and ~14 px Demand/toolbar overlap.
 14. Debug API surface in §8 is callable and behaves as described.
 
 ## 10. Current scope limits
 
 - Desktop-first; narrow phone portrait layout is not polished (fit-zoom clamp
-  crop, small Demand/toolbar overlap, three-row top bar; see §4.3/§7.4). No
-  physical-phone run has been part of verification.
+  crop, small Demand/toolbar overlap, three-row six-button top bar; see
+  §4.3/§7.4). No physical-phone run has been part of verification.
 - Persistence is one manual local save slot plus language/audio preferences.
   There is no autosave, named slots, export/import, cloud sync, save history or
   undo; clearing site data removes the save. Start fresh and New preserve the
@@ -1149,6 +1171,10 @@ A rebuild is complete when all of the following hold in a desktop browser:
   happiness, budget or audio effect. Weather particles/transitions are not
   gated by `prefers-reduced-motion` (same as sky/water). Reduced-motion CSS and
   ambience limits below still apply.
+- Fullscreen uses the browser Fullscreen API (standard with a WebKit-prefixed
+  fallback). The button hides itself when the API is absent; browser or OS
+  policies (embedded frames, kiosk restrictions, some mobile browsers) can
+  refuse entry, leaving the view and game state unchanged without errors.
 - FPS/performance profiling on low-end or high-DPR hardware has not been
   recorded; the map slab drop shadow intentionally uses one per-frame
   `ctx.filter = 'blur(16px)'` pass and the cloud sprite blur is baked once.

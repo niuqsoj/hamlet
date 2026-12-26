@@ -279,6 +279,11 @@ button:focus-visible { outline: 3px solid rgba(244, 193, 93, 0.9); outline-offse
 .top-btn.muted .sound-waves { display: none; }
 .top-btn.muted .sound-mute { display: block; }
 .top-btn.muted { color: #f5c15b; border-color: rgba(244, 193, 93, 0.28); }
+.top-btn .fs-exit { display: none; }
+.top-btn.is-fullscreen .fs-enter { display: none; }
+.top-btn.is-fullscreen .fs-exit { display: block; }
+.top-btn.is-fullscreen { color: #f5c15b; border-color: rgba(244, 193, 93, 0.28); }
+.top-btn[hidden] { display: none; }
 .top-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .top-btn:active { transform: translateY(1px); }
 .top-btn.primary {
@@ -1336,6 +1341,14 @@ input[type="range"].tax-range::-moz-range-thumb {
           <path class="sound-mute" d="m12.5 7.4 5 5.2M17.5 7.4l-5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
       </button>
+      <button class="top-btn icon-only" id="btnFullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false">
+        <svg class="fs-enter" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg class="fs-exit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M7.5 3.5v4h-4M12.5 3.5v4h4M12.5 16.5v-4h4M7.5 16.5v-4h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button class="top-btn" id="btnHelp" title="How to play" aria-label="How to play" data-i18n-title="How to play" data-i18n-aria="How to play">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.3" stroke="currentColor" stroke-width="1.7"/><path d="M7.7 7.6a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.2 1-1.2 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10" cy="14.1" r="1" fill="currentColor"/></svg>
         <span data-i18n="Help">Help</span>
@@ -1536,6 +1549,8 @@ const FR = {
   "Unmute sound (M)": "Rétablir le son (M)",
   "Mute sound": "Couper le son",
   "Unmute sound": "Rétablir le son",
+  "Enter fullscreen": "Passer en plein écran",
+  "Exit fullscreen": "Quitter le plein écran",
   "Music": "Musique",
   "Sound effects": "Effets sonores",
   "Music volume": "Volume de la musique",
@@ -4764,7 +4779,7 @@ let cv = null, ctx = null, dpr = 1, vw = 0, vh = 0;
 let lastWarnAt = -9999;
 
 function cacheDom() {
-  const ids = ['game', 'topbar', 'toolbar', 'demandCard', 'goalsCard', 'inspector', 'zoomControls', 'ticker', 'tickerText', 'toasts', 'hoverTip', 'modalRoot', 'statMoney', 'statPop', 'statJobs', 'statHappy', 'moneyVal', 'popVal', 'jobsVal', 'happyVal', 'dateVal', 'seasonVal', 'btnPause', 'btnBudget', 'btnMute', 'btnHelp', 'btnOptions', 'btnNew', 'barR', 'barC', 'barI', 'rciR', 'rciC', 'rciI', 'tierChip', 'tierIcon', 'tierName', 'tierNext', 'tierBar', 'tierProgress', 'tierPct', 'adviceText', 'zoomIn', 'zoomOut', 'zoomCenter'];
+  const ids = ['game', 'topbar', 'toolbar', 'demandCard', 'goalsCard', 'inspector', 'zoomControls', 'ticker', 'tickerText', 'toasts', 'hoverTip', 'modalRoot', 'statMoney', 'statPop', 'statJobs', 'statHappy', 'moneyVal', 'popVal', 'jobsVal', 'happyVal', 'dateVal', 'seasonVal', 'btnPause', 'btnBudget', 'btnMute', 'btnFullscreen', 'btnHelp', 'btnOptions', 'btnNew', 'barR', 'barC', 'barI', 'rciR', 'rciC', 'rciI', 'tierChip', 'tierIcon', 'tierName', 'tierNext', 'tierBar', 'tierProgress', 'tierPct', 'adviceText', 'zoomIn', 'zoomOut', 'zoomCenter'];
   for (const id of ids) dom[id] = document.getElementById(id);
   dom.speedBtns = Array.from(document.querySelectorAll('.t-btn.speed'));
   cv = dom.game; ctx = cv.getContext('2d');
@@ -4893,6 +4908,46 @@ function setSpeed(n) {
   if (!state || modalMode) return;
   state.speed = n; state.paused = false;
   updateTimeUI();
+}
+
+/* ── Fullscreen toggle ── */
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function fullscreenSupported() {
+  const doc = document, el = doc.documentElement;
+  return !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled) &&
+    !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
+}
+function toggleFullscreen() {
+  if (!fullscreenSupported()) return false;
+  try {
+    const active = fullscreenElement();
+    let req;
+    if (active) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      req = exit.call(document);
+    } else {
+      const root = document.documentElement;
+      const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+      req = enter.call(root);
+    }
+    if (req && typeof req.catch === 'function') req.catch(() => refreshFullscreenUI());
+    return true;
+  } catch (e) {
+    refreshFullscreenUI();
+    return false;
+  }
+}
+function refreshFullscreenUI() {
+  if (!dom.btnFullscreen) return;
+  dom.btnFullscreen.hidden = !fullscreenSupported();
+  const on = !!fullscreenElement();
+  dom.btnFullscreen.classList.toggle('is-fullscreen', on);
+  dom.btnFullscreen.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const label = tr(on ? 'Exit fullscreen' : 'Enter fullscreen');
+  dom.btnFullscreen.title = label;
+  dom.btnFullscreen.setAttribute('aria-label', label);
 }
 
 /* ── Ticker ── */
@@ -5876,6 +5931,9 @@ function bindEvents() {
   dom.speedBtns.forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
   dom.btnBudget.addEventListener('click', () => openBudgetModal());
   dom.btnMute.addEventListener('click', toggleMute);
+  dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', refreshFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', refreshFullscreenUI);
   dom.btnHelp.addEventListener('click', () => openHelpModal());
   dom.btnOptions.addEventListener('click', () => openOptionsModal());
   dom.btnNew.addEventListener('click', () => openNewCityModal());
@@ -6403,6 +6461,7 @@ function applyLanguage() {
   buildToolbar();
   resetHudCache();
   refreshAudioUI();
+  refreshFullscreenUI();
   computeLayout();
   if (state && state.stats) {
     updateTimeUI();
@@ -6443,6 +6502,7 @@ function init() {
   resetGame(INITIAL_SEED);
   bindEvents();
   refreshAudioUI();
+  refreshFullscreenUI();
   if (readSavedGame().status === 'ok') openResumeModal(true);
   // welcome toast (after first layout so it doesn't collide with the modal layer)
   requestAnimationFrame(now => { lastFrame = now; requestAnimationFrame(frame); });
@@ -6480,6 +6540,7 @@ window.Hamlet = {
     return true;
   },
   setMoney(v) { state.money = v; syncHUD(true); },
+  toggleFullscreen, isFullscreen: () => !!fullscreenElement(), isFullscreenSupported: fullscreenSupported,
   setLanguage, getLanguage: () => currentLang, getPreferences, setAudioPrefs, getAudioState,
   playSfx: name => playSfx(name)
 };
